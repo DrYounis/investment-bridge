@@ -139,7 +139,7 @@ export async function GET(request: Request) {
     // Fetch all subscribers
     const { data: subscribers } = await supabase
       .from('meeting_subscribers')
-      .select('email')
+      .select('email, name')
       .order('subscribed_at', { ascending: true });
 
     if (!subscribers || subscribers.length === 0) {
@@ -161,7 +161,7 @@ export async function GET(request: Request) {
       from: 'Marfa Meetings <noreply@marfa.sa>',
       to: sub.email,
       subject: `🔔 تذكير: لقاء مرفأ ${meeting.meetingNumber} — ${meeting.dateStr} | ${meeting.case}${articles.length > 0 ? ` + ${articles.length} أخبار مالية 📰` : ''}`,
-      html: buildEmailHTML(sub.email, sub.email.split('@')[0], isWelcome, meeting, articles),
+      html: buildEmailHTML(sub.email, sub.name || sub.email.split('@')[0], isWelcome, meeting, articles),
     }));
 
     const { failures } = await sendBatch(resend, emails);

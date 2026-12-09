@@ -3,6 +3,7 @@
 import React from 'react';
 import Card from '../ui/Card';
 import { PUBLISHED_ACADEMIC_MODULES, type AcademicModuleSourceType } from './scheduleData';
+import { MODULE_PROGRAM } from './programData';
 
 const SOURCE_LABEL: Record<AcademicModuleSourceType, string> = {
     fictional: 'حالة افتراضية',
@@ -54,6 +55,11 @@ export default function AcademicModulesSection() {
                                     <span className="text-xs text-[#64748b] border border-[#c9a84c]/20 rounded-full px-3 py-1">
                                         {SOURCE_LABEL[m.sourceType]}
                                     </span>
+                                    {MODULE_PROGRAM[m.module] && (
+                                        <span className="text-xs font-bold text-[#8a6d1f] bg-[#faf8f2] border border-[#c9a84c]/30 rounded-full px-3 py-1">
+                                            الفصل {MODULE_PROGRAM[m.module].semester} · <span dir="ltr">{MODULE_PROGRAM[m.module].code}</span>
+                                        </span>
+                                    )}
                                 </div>
                                 <h5 className="font-bold text-[#0a0f1e] leading-snug">{m.titleAr}</h5>
                                 <p className="text-sm text-[#64748b]" dir="ltr">{m.titleEn}</p>

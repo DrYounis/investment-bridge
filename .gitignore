@@ -97,3 +97,5 @@ instructor-guides-local/
 .env.prod
 academic-instructor-local/
 academic-hold-local/
+session-presenter-local/
+content/sessions/*.presenter.md

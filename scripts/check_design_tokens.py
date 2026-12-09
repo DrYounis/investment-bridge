@@ -15,6 +15,11 @@ TOKENS = json.loads((ROOT / "design" / "marfa-tokens.json").read_text(encoding="
 COVERED = [
     "scripts/generate_academic_module_pdfs.py",
     "app/components/marfa/AcademicModulesSection.tsx",
+    "app/components/marfa/ProgramStrip.tsx",
+    "app/components/marfa/EducationalDisclaimer.tsx",
+    "app/components/marfa/programData.ts",
+    "scripts/generate_session_docs.py",
+    "scripts/build_program_ts.py",
 ]
 ALLOWED_HEX = {v.lower() for v in TOKENS["color"].values()}
 ALLOWED_FONTS = {TOKENS["font"]["family"].lower()}

@@ -84,6 +84,9 @@ em {{ color: {c['muted']}; font-style: normal; }}
           font-weight: {w['bold']}; margin-bottom: 4mm; border-radius: 2mm; }}
 ol, ul {{ padding-{side}: 6mm; }} li {{ margin-bottom: 1.2mm; }}
 svg.arrow {{ vertical-align: middle; margin: 0 0.15em; }}
+.disclaimer {{ margin-top: 8mm; padding: 3mm 4mm; border-top: 1px solid {c['line']}; font-size: {s['footer']}pt; color: {c['muted']}; line-height: 1.6; break-inside: avoid; }}
+span.ltr {{ direction: ltr; unicode-bidi: isolate; white-space: nowrap; }}
+ul ul, ol ul {{ list-style-type: disc; }}  /* Cairo has no hollow bullet; default ◦ falls back to a system font */
 """
 
 # Cairo has no arrow glyphs; without this WeasyPrint silently falls back to a system font.
@@ -98,11 +101,32 @@ def replace_missing_glyphs(html: str) -> str:
         html = html.replace(ch, _arrow_svg(ch))
     return html
 
+_RANGE_RE = re.compile(r"(?<![\w.])(\d[\d,.%]*\s?[–-]\s?\d[\d,.%]*)(?![\w])")
+def isolate_ranges(html: str) -> str:
+    """In RTL text "0–10" is displayed as "10–0" by the bidi algorithm. Keep number ranges left-to-right.
+    Run on markdown output BEFORE any SVG is inserted (SVG path data contains digit-hyphen-digit)."""
+    parts = re.split(r"(<[^>]+>)", html)  # never touch tags/attributes
+    return "".join(p if p.startswith("<") else _RANGE_RE.sub(r'<span class="ltr">\1</span>', p) for p in parts)
+
 def keep_short_tables(html: str, max_rows: int = 8) -> str:
     """Short tables stay on one page (no 1-row orphans); long tables may break between rows."""
     def mark(m):
         return m.group(0).replace("<table>", '<table class="keep">', 1) if m.group(0).count("<tr") <= max_rows + 1 else m.group(0)
     return re.sub(r"<table>.*?</table>", mark, html, flags=re.S)
+
+# Standard disclaimer, appended to EVERY generated PDF (academic modules, teaching notes, session documents).
+DISCLAIMER = {
+    "ar": ("<strong>إخلاء مسؤولية:</strong> هذه المادة لأغراض تعليمية فقط، وليست توصية أو نصيحة استثمارية أو مالية أو قانونية، "
+           "ولا دعوة لشراء أي ورقة مالية أو بيعها أو الاحتفاظ بها. مرفأ جهة مستقلة لا تربطها أي علاقة أو شراكة أو تمثيل "
+           "بالشركات المذكورة، وأسماء الشركات وعلاماتها ملك لأصحابها. المعلومات مأخوذة من مصادر منشورة حتى تاريخ إعداد المادة "
+           "وقد لا تكون محدّثة؛ تحقّق من المصادر الأصلية قبل أي قرار."),
+    "en": ("<strong>Disclaimer:</strong> This material is for education only. It is not investment, financial or legal advice, "
+           "and not a recommendation to buy, sell or hold any security. Marfa is independent and has no affiliation, partnership "
+           "or representation with the companies mentioned; company names and marks belong to their owners. Information comes "
+           "from published sources as of preparation and may be out of date; check the original sources before any decision."),
+}
+def disclaimer_html(lang: str) -> str:
+    return f'<div class="disclaimer">{DISCLAIMER["ar" if lang == "ar" else "en"]}</div>'
 
 def review_stamp(module: str, rtl: bool) -> str:
     done = (REVIEWS.get(module) or {}).get("numbers")
@@ -118,7 +142,7 @@ def split_fm(text):
 
 def render(md_path: Path, kind: str, lang: str) -> bytes:
     fm, body = split_fm(md_path.read_text(encoding="utf-8"))
-    html_body = keep_short_tables(replace_missing_glyphs(markdown.markdown(body, extensions=["tables", "sane_lists"])))
+    html_body = keep_short_tables(replace_missing_glyphs(isolate_ranges(markdown.markdown(body, extensions=["tables", "sane_lists"]))))
     rtl = lang == "ar"
     banner = ""
     if kind == "tn":
@@ -132,7 +156,7 @@ def render(md_path: Path, kind: str, lang: str) -> bytes:
     doc = f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><style>{css}</style></head>
 <body dir="{'rtl' if rtl else 'ltr'}">
 <div id="hdr"><div class="brand">مرفأ · marfa.sa</div><div class="sub">{kind_label} — {label}</div></div>
-{banner}{html_body}</body></html>"""
+{banner}{html_body}{disclaimer_html(lang)}</body></html>"""
     return HTML(string=doc, base_url=str(ROOT)).write_pdf()
 
 def discover(only=None):

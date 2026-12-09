@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Card from '../ui/Card';
 import { SCHEDULE_DATA, formatDate, getFridayDates, getThisFridayIndex } from './scheduleData';
 import AcademicModulesSection from './AcademicModulesSection';
+import ProgramStrip from './ProgramStrip';
+import EducationalDisclaimer from './EducationalDisclaimer';
+import { MEETING_PROGRAM, STUDENT_SHEETS } from './programData';
 
 const METHOD_STEPS = [
     {
@@ -28,6 +31,8 @@ const METHOD_STEPS = [
 export default function MeetingsSchedule() {
     const scheduleDates = useMemo(() => getFridayDates(), []);
     const thisFridayIdx = useMemo(() => getThisFridayIndex(), []);
+    const [semester, setSemester] = useState<number | null>(null);
+    const dimmed = (idx: number) => semester !== null && MEETING_PROGRAM[idx + 1]?.semester !== semester;
 
     return (
         <div className="space-y-12">
@@ -55,10 +60,12 @@ export default function MeetingsSchedule() {
                 ))}
             </div>
 
+            <ProgramStrip selected={semester} onSelect={setSemester} />
+
             {/* Schedule Table */}
             <Card className="overflow-hidden bg-white border border-[#c9a84c]/20 rounded-3xl shadow-[0_8px_30px_rgba(10,15,30,0.06)]">
                 <div className="p-6 border-b border-[#c9a84c]/10">
-                    <h3 className="text-xl font-bold text-[#0a0f1e]">جدول لقاءات مرفأ (17 لقاءً أسبوعياً)</h3>
+                    <h3 className="text-xl font-bold text-[#0a0f1e]">جدول لقاءات مرفأ ({SCHEDULE_DATA.length} لقاءً أسبوعياً)</h3>
                     <p className="text-sm text-[#64748b] mt-1">
                         تبدأ من {formatDate(scheduleDates[0])} | كل يوم جمعة (أسبوعياً)
                     </p>
@@ -80,13 +87,32 @@ export default function MeetingsSchedule() {
                         </thead>
                         <tbody className="divide-y divide-[#c9a84c]/10">
                             {SCHEDULE_DATA.map((row, idx) => (
-                                <tr key={idx} className="hover:bg-[#c9a84c]/5 transition-colors">
-                                    <td className="p-4 font-medium text-[#64748b]">{row.encounter}</td>
+                                <tr key={idx} className={`hover:bg-[#c9a84c]/5 transition-opacity ${dimmed(idx) ? 'opacity-30' : ''}`}>
+                                    <td className="p-4 font-medium text-[#64748b]">
+                                        <span className="block whitespace-nowrap">{row.encounter}</span>
+                                        {MEETING_PROGRAM[idx + 1] && (
+                                            <span className="mt-1 inline-block text-[11px] font-bold text-[#8a6d1f] bg-[#faf8f2] border border-[#c9a84c]/30 rounded-full px-2 py-0.5 whitespace-nowrap">
+                                                الفصل {MEETING_PROGRAM[idx + 1].semester} · <span dir="ltr">{MEETING_PROGRAM[idx + 1].code}</span>
+                                            </span>
+                                        )}
+                                    </td>
                                     <td className="p-4 text-[#c9a84c] font-bold whitespace-nowrap" dir="ltr">
                                         {formatDate(scheduleDates[idx])}
                                     </td>
                                     <td className="p-4 text-[#c9a84c] font-bold">{row.topic}</td>
-                                    <td className="p-4 font-semibold text-[#0a0f1e]">{row.case}</td>
+                                    <td className="p-4 font-semibold text-[#0a0f1e]">
+                                        {row.case}
+                                        {STUDENT_SHEETS[idx + 1] && idx <= thisFridayIdx && (
+                                            <a
+                                                href={STUDENT_SHEETS[idx + 1]}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="mt-2 flex w-fit items-center gap-1 px-2 py-1 bg-[#faf8f2] border border-[#c9a84c]/30 rounded-lg text-[#8a6d1f] text-xs font-bold hover:bg-[#c9a84c]/10 transition-colors"
+                                            >
+                                                📝 ورقة المشارك
+                                            </a>
+                                        )}
+                                    </td>
                                     <td className="p-4 text-sm text-[#64748b] leading-relaxed">{row.challenge}</td>
                                     <td className="p-4">
                                         {idx <= thisFridayIdx ? (
@@ -145,10 +171,17 @@ export default function MeetingsSchedule() {
                 {/* ── Mobile: stacked cards ── */}
                 <div className="md:hidden divide-y divide-[#c9a84c]/10">
                     {SCHEDULE_DATA.map((row, idx) => (
-                        <div key={idx} className="p-5 space-y-3">
+                        <div key={idx} className={`p-5 space-y-3 transition-opacity ${dimmed(idx) ? 'opacity-30' : ''}`}>
                             <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-[#64748b] bg-[#faf8f2] border border-[#c9a84c]/20 rounded-full px-3 py-1">
-                                    {row.encounter}
+                                <span className="flex items-center gap-2">
+                                    <span className="text-xs font-bold text-[#64748b] bg-[#faf8f2] border border-[#c9a84c]/20 rounded-full px-3 py-1">
+                                        {row.encounter}
+                                    </span>
+                                    {MEETING_PROGRAM[idx + 1] && (
+                                        <span className="text-[11px] font-bold text-[#8a6d1f] border border-[#c9a84c]/30 rounded-full px-2 py-1 whitespace-nowrap">
+                                            الفصل {MEETING_PROGRAM[idx + 1].semester} · <span dir="ltr">{MEETING_PROGRAM[idx + 1].code}</span>
+                                        </span>
+                                    )}
                                 </span>
                                 <span className="text-sm text-[#c9a84c] font-bold whitespace-nowrap" dir="ltr">
                                     {formatDate(scheduleDates[idx])}
@@ -159,6 +192,16 @@ export default function MeetingsSchedule() {
                                 <h4 className="font-bold text-[#0a0f1e] mt-1 leading-snug">{row.case}</h4>
                             </div>
                             <p className="text-sm text-[#64748b] leading-relaxed">{row.challenge}</p>
+                            {STUDENT_SHEETS[idx + 1] && idx <= thisFridayIdx && (
+                                <a
+                                    href={STUDENT_SHEETS[idx + 1]}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-center gap-1 px-3 py-2 bg-[#faf8f2] border border-[#c9a84c]/30 rounded-xl text-[#8a6d1f] text-sm font-bold"
+                                >
+                                    📝 ورقة المشارك
+                                </a>
+                            )}
                             {idx <= thisFridayIdx ? (
                                 <div className="flex gap-3 pt-1">
                                     <a
@@ -202,6 +245,7 @@ export default function MeetingsSchedule() {
                 </div>
             </Card>
             <AcademicModulesSection />
+            <EducationalDisclaimer />
         </div>
     );
 }

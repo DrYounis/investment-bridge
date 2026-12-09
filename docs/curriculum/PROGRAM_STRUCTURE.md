@@ -135,7 +135,7 @@ Each participant brings one real company or Hail project. They present a decisio
 | **2. Design standard** | One tokens file + one shared PDF template (section 8). Point the academic generator at it, and regenerate. | Every new PDF/page looks the same | ⏸ at gate (built, awaiting sign-off) |
 | **3. Review rounds** | Rounds A–D (section 9) on the 7 publishable modules | Signed review sheet per module | ⏸ at gate: pass 1 + fixes + pass 2 done; 6 modules ready, 9.3 held (see `docs/reviews/PHASE3_REVIEW.md`) |
 | **4. Publish content base** | Commit, run the 13 checks, push branch, upload teaching notes | Pushed SHA | waiting on 2 + 3 |
-| **5. Curriculum data** | One config file: semesters, order, pairing, "why here" and "bridge" lines for all 51 items | Single source of truth for the path | waiting |
+| **5. Curriculum data** | `content/curriculum/program.json` (51 episodes, semesters, pairing, why-here, bridges) + **two documents per session**: presenter guide (opening script, flow, closing script, "do not say") and participant sheet (`content/sessions/`, `scripts/generate_session_docs.py`) | Single source of truth + session docs | ⏸ at gate: data done; batch 1 docs (meetings 22–27) with question banks + disclaimer; site strip/badges built locally |
 | **6. Program page** | House of Wisdom page: 4 semesters, episodes, PDFs, live/podcast links | One path, not two lists | waiting |
 | **7. Podcast** | Audio slot per module, released before its paired live | Podcast and live tied together | waiting |
 | **8. Progress & capstone** | Progress per semester, semester checks via `/marfa/assessment`, capstone rubric, certificate | Graduation counts for something | waiting |

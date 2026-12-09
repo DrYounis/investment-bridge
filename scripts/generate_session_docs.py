@@ -30,7 +30,7 @@ STUDENT_OUT = ROOT / "public" / "case-studies" / "sessions"
 REVIEW_FILE = SESSIONS / "review-status.json"
 REVIEWS = json.loads(REVIEW_FILE.read_text(encoding="utf-8")) if REVIEW_FILE.exists() else {}
 
-REFS_CSS = "div.refs { direction: ltr; text-align: left; font-size: 9.5pt; line-height: 1.6; }"
+REFS_CSS = "div.refs { direction: ltr; text-align: left; font-size: 9.5pt; line-height: 1.6; } li.ref-ltr { text-align: left; }"
 
 def extra_css() -> str:
     """Script lines (blockquotes) are what the presenter reads aloud: larger, tinted, edged in gold."""
@@ -40,6 +40,11 @@ blockquote {{ background: {c['paper']}; border-right: 4px solid {c['gold']}; mar
               font-size: 11.5pt; font-weight: {w['body']}; break-inside: avoid; }}
 blockquote p {{ margin: 0 0 1.5mm; }}
 """
+
+def ltr_latin_items(html: str) -> str:
+    """List items that start in Latin script (bibliographic references) must run left-to-right,
+    otherwise the bidi algorithm scrambles punctuation and order inside the RTL page."""
+    return re.sub(r"<li>(?=\s*(?:<[^>]+>\s*)*[A-Za-z])", '<li dir="ltr" class="ref-ltr">', html)
 
 def drop_empty_headers(html: str) -> str:
     """Key/value tables are written with an empty markdown header (| | |); don't render it as a dark bar."""
@@ -51,8 +56,8 @@ def stamp(code: str) -> str:
 
 def render(md: Path, kind: str) -> bytes:
     fm, body = split_fm(md.read_text(encoding="utf-8"))
-    html_body = keep_short_tables(drop_empty_headers(replace_missing_glyphs(isolate_ranges(
-        markdown.markdown(body, extensions=["tables", "sane_lists"])))))
+    html_body = keep_short_tables(ltr_latin_items(drop_empty_headers(replace_missing_glyphs(isolate_ranges(
+        markdown.markdown(body, extensions=["tables", "sane_lists"]))))), max_rows=6)
     code = str(fm.get("episode", ""))
     banner = '<div class="banner">للمقدّم فقط — لا يُوزَّع على المشاركين</div>' if kind == "presenter" else ""
     kind_label = "دليل المقدّم" if kind == "presenter" else "ورقة المشارك"

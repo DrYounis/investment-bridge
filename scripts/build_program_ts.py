@@ -29,6 +29,10 @@ def main() -> None:
         if e["type"] == "live":
             meetings[int(e["ref"])] = {"code": e["code"], "semester": e["semester"]}
             hits = sorted(SHEETS.glob(f"session-{e['code'].replace('.', '-')}-*-student-ar.pdf"))
+            # Season-2 sheets are written for programme order; don't attach them to Season-1 meeting rows.
+            src = sorted((ROOT / "content" / "sessions").glob(f"{e['code']}-*.student.md"))
+            if src and "season: 2" in src[0].read_text(encoding="utf-8").split("---", 2)[1]:
+                hits = []
             if hits:
                 sheets[int(e["ref"])] = "/case-studies/sessions/" + hits[0].name
         else:

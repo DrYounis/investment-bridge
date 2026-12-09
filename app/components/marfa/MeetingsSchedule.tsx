@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import Card from '../ui/Card';
 import { SCHEDULE_DATA, formatDate, getFridayDates, getThisFridayIndex } from './scheduleData';
+import AcademicModulesSection from './AcademicModulesSection';
 
 const METHOD_STEPS = [
     {
@@ -200,6 +201,7 @@ export default function MeetingsSchedule() {
                     ))}
                 </div>
             </Card>
+            <AcademicModulesSection />
         </div>
     );
 }

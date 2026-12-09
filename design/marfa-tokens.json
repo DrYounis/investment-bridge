@@ -1,0 +1,26 @@
+{
+  "_comment": "Marfa design standard. Single source for fonts, colours and sizes. Site CSS and every PDF generator read from here. Do not hard-code fonts or colours elsewhere; scripts/check_design_tokens.py enforces it. See docs/curriculum/PROGRAM_STRUCTURE.md section 8.",
+  "version": "1.0.0",
+  "font": {
+    "family": "Cairo",
+    "file": "fonts/Cairo.ttf",
+    "fallback": "sans-serif",
+    "weight": { "body": 400, "bold": 700 },
+    "digits": "western"
+  },
+  "color": {
+    "ink": "#0a0f1e",
+    "gold": "#c9a84c",
+    "gold-deep": "#8a6d1f",
+    "paper": "#faf8f2",
+    "muted": "#64748b",
+    "line": "#e3d9b8",
+    "alert": "#b91c1c"
+  },
+  "pdf": {
+    "page": "A4",
+    "margin_mm": { "top": 34, "right": 16, "bottom": 20, "left": 16 },
+    "size_pt": { "body": 10.5, "table": 9.5, "h1": 19, "h2": 14, "h3": 12, "header": 14, "header_sub": 8, "footer": 8 },
+    "line_height": 1.75
+  }
+}

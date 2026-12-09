@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate 2-page HBS-style case study: WeWork Finance. Marfa.sa Meeting #3 — July 2, 2026"""
 
-from reportlab.lib.pagesizes import letter
+from reportlab.lib.pagesizes import letter, A4
+from reportlab.lib.units import mm
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.lib.enums import TA_JUSTIFY, TA_CENTER, TA_LEFT, TA_RIGHT
@@ -9,8 +10,9 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, PageBreak, 
 from reportlab.lib import colors
 
 def create_case_study():
-    pdf_path = "/Volumes/Samsung/investment-bridge/public/case-studies/WeWork_Finance_Case_Study.pdf"
-    doc = SimpleDocTemplate(pdf_path, pagesize=letter, rightMargin=0.75*inch, leftMargin=0.75*inch, topMargin=0.6*inch, bottomMargin=0.6*inch)
+    import os, sys
+    pdf_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "case-studies", "WeWork_Finance_Case_Study.pdf")
+    doc = SimpleDocTemplate(pdf_path, pagesize=A4, rightMargin=0.75*inch, leftMargin=0.75*inch, topMargin=38*mm, bottomMargin=0.6*inch)
     story = []
     styles = getSampleStyleSheet()
 
@@ -36,11 +38,13 @@ def create_case_study():
     meta = [
         ["Company", "WeWork", "Industry", "Commercial Real Estate / Co-working"],
         ["Founded", "2010 (Adam Neumann, Miguel McKelvey)", "Headquarters", "New York, NY, USA"],
-        ["Key Metrics", "Peak Valuation $47B (2019); IPO Failed; Bankrupt 2023; SoftBank invested $18.5B total; Revenue $3.4B (2022) with $2B net loss; 800+ locations",
+        ["Key Metrics", "Peak private valuation $47B (Jan 2019); IPO withdrawn (2019); Chapter 11 (Nov 2023); SoftBank invested over $16B; revenue $3.2B (2022) with $2.3B net loss; 779 locations (end-2022)",
          "Case Focus", "Finance — Growth vs. Profitability"],
         ["Teaching Objective", "Analyze the valuation disconnect between narrative-driven growth metrics and fundamental unit economics", "", ""]
     ]
-    mt = Table(meta, colWidths=[1.2*inch, 2.6*inch, 1.2*inch, 2.6*inch])
+    cell_s = ParagraphStyle('Cell', parent=styles['Normal'], fontName='Helvetica', fontSize=8, leading=10)
+    meta = [[Paragraph(f"<b>{c}</b>" if i % 2 == 0 and c else str(c), cell_s) for i, c in enumerate(row)] for row in meta]
+    mt = Table(meta, colWidths=[1.1*inch, 2.3*inch, 1.0*inch, 2.35*inch])
     mt.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,-1), gray_bg),
         ('FONTNAME', (0,0), (0,-1), 'Helvetica-Bold'), ('FONTNAME', (2,0), (2,-1), 'Helvetica-Bold'),
@@ -56,7 +60,7 @@ def create_case_study():
 
     story.append(Paragraph("SYNOPSIS", hdr_s))
     story.append(Paragraph(
-        "In 2019, WeWork filed for IPO at a $47 billion valuation. Within weeks, the filing unraveled under public scrutiny — "
+        "In 2019, WeWork — valued at $47 billion in its last private funding round — filed for an IPO. Within weeks, the filing unraveled under public scrutiny — "
         "revealing massive losses, creative accounting ('Community-Adjusted EBITDA'), self-dealing by founder-CEO Adam Neumann "
         "(who trademarked the word 'we' and sold it back to the company for $5.9 million), and a business model that leased "
         "long-term and rented short-term. The IPO collapsed. Neumann was ousted. Six months later, COVID-19 emptied offices "
@@ -75,7 +79,7 @@ def create_case_study():
         "The company leased office space long-term, renovated it with trendy design, and rented it short-term to freelancers, "
         "startups, and eventually large enterprises. The pitch: WeWork was not a real estate company — it was a community platform, "
         "a 'physical social network' where serendipitous interactions created value beyond square footage. This narrative resonated. "
-        "SoftBank's Vision Fund, led by Masayoshi Son, invested $18.5 billion across multiple rounds, valuing the company at $47 "
+        "SoftBank and its Vision Fund, led by Masayoshi Son, invested more than $16 billion across multiple rounds, valuing the company at $47 "
         "billion at its peak — more than established office REITs with vastly larger portfolios."
     , body_s))
     story.append(Paragraph(
@@ -90,17 +94,17 @@ def create_case_study():
     story.append(Paragraph("THE CHALLENGE: DIAGNOSING THE FAILURE", hdr_s))
     story.append(Paragraph(
         "The WeWork collapse offers a masterclass in what separates genuine growth from unsustainable hype. The company's unit "
-        "economics were fundamentally broken: long-term lease obligations totaled $47 billion, while member commitments averaged "
-        "just 15 months. Each new location required massive upfront capital (build-out costs, furniture, technology) and took years "
+        "economics were fundamentally broken: future lease payment obligations totaled $47 billion (S-1, June 2019), while member commitments averaged "
+        "only about 15 months. Each new location required massive upfront capital (build-out costs, furniture, technology) and took years "
         "to reach occupancy levels that might — might — generate positive cash flow. The company was perpetually dependent on new "
-        "investment to cover losses from existing operations. This is the classic definition of a Ponzi dynamic: new investor money "
-        "pays for old investors' promised returns. Yet SoftBank — one of the world's largest and most sophisticated investors — "
-        "poured in $18.5 billion. What did they see that the public markets rejected?"
+        "investment to cover losses from existing operations. Critics likened this to a Ponzi dynamic, in which new investor money "
+        "covers the shortfalls of the existing business. Yet SoftBank — one of the world's largest and most sophisticated investors — "
+        "poured in more than $16 billion. What did they see that the public markets rejected?"
     , body_s))
     story.append(Paragraph(
         "The governance failures compound the financial ones. Neumann held Class B shares with 20 votes each, giving him majority "
         "control regardless of economic ownership. His wife, Rebekah, was involved in leadership decisions and was even named as "
-        "one of three potential successor CEOs in the original S-1 — a governance red flag of the highest order. The company leased "
+        "one of three people who would choose his successor in the original S-1 — a governance red flag of the highest order. The company leased "
         "properties Neumann personally owned. When the IPO collapsed, Neumann walked away with $1.7 billion while employees lost "
         "jobs and investors lost billions."
     , body_s))
@@ -108,15 +112,15 @@ def create_case_study():
     # Key Data table
     story.append(Paragraph("KEY FINANCIAL DATA", hdr_s))
     kd = [
-        ["Year", "Revenue ($B)", "Net Loss ($B)", "Valuation ($B)", "Locations"],
-        ["2017", "$0.9B", "-$0.9B", "$20B", "170"],
-        ["2018", "$1.8B", "-$1.9B", "$47B", "425"],
-        ["2019", "$3.5B", "-$3.5B", "$47B (peak)\n$8B (bailout)", "739"],
-        ["2020", "$3.2B", "-$3.8B", "$8B", "859"],
-        ["2021", "$2.6B", "-$4.6B", "$9B (SPAC)", "756"],
-        ["2022", "$3.4B", "-$2.0B", "Bankrupt 2023", "779"],
+        ["Year", "Revenue ($B)", "Net Loss ($B)", "Valuation event ($B)"],
+        ["2017", "0.9", "-0.9", "20 (SoftBank round, Aug 2017)"],
+        ["2018", "1.8", "-1.9", "47 (private round, Jan 2019)"],
+        ["2019", "3.5", "-3.8", "~8 (SoftBank rescue, Oct 2019)"],
+        ["2020", "3.4", "-3.8", "—"],
+        ["2021", "2.6", "-4.6", "~9 (SPAC listing, Oct 2021)"],
+        ["2022", "3.2", "-2.3", "Chapter 11 filed Nov 2023"],
     ]
-    kt = Table(kd, colWidths=[0.6*inch, 1.1*inch, 1.1*inch, 1.2*inch, 0.8*inch])
+    kt = Table(kd, colWidths=[0.6*inch, 1.1*inch, 1.1*inch, 2.6*inch])
     kt.setStyle(TableStyle([
         ('BACKGROUND', (0,0), (-1,0), dark_blue),
         ('TEXTCOLOR', (0,0), (-1,0), colors.white),
@@ -129,6 +133,7 @@ def create_case_study():
         ('LEFTPADDING', (0,0), (-1,-1), 4),
     ]))
     story.append(kt)
+    story.append(Paragraph("Net loss includes non-controlling interests. Sources: S-1 (Aug 2019) for 2017–2018; Form 10-K filings for 2019–2022. Locations: 528+ (Aug 2019, S-1); 756 (end-2021); 779 (end-2022).", small_s))
 
     # ── PAGE 2 ──
     story.append(PageBreak())
@@ -139,7 +144,7 @@ def create_case_study():
     sections = [
         ("1. Growth vs. Profitability", [
             "At what point does 'aggressive growth' cross the line into 'unsustainable Ponzi dynamics'? Define the boundary.",
-            "SoftBank invested $18.5 billion. What due diligence failures allowed this? What metrics should have been red flags?",
+            "SoftBank invested more than $16 billion. What due diligence failures allowed this? What metrics should have been red flags?",
             "How would you calculate WeWork's true unit economics? What should the P&L of a single WeWork location look like at breakeven?"
         ]),
         ("2. Valuation Methodologies", [
@@ -182,7 +187,7 @@ def create_case_study():
     # Central Dilemma
     dtable = Table([[Paragraph(
         "<b>THE CENTRAL DILEMMA</b><br/><br/>"
-        "SoftBank invested $18.5 billion in WeWork believing it was a $47 billion technology company. "
+        "SoftBank invested more than $16 billion in WeWork believing it was a $47 billion technology company. "
         "At bankruptcy, equity value approached zero. Was this: (a) Fraud meriting criminal prosecution "
         "of the founder, (b) Legal but catastrophically poor investment judgment by SoftBank, or "
         "(c) A rational high-risk bet on transformation that simply failed? Defend your position with evidence.",
@@ -221,7 +226,7 @@ def create_case_study():
     story.append(Spacer(1, 10))
     ftable = Table([[Paragraph(
         "Sources: WeWork S-1 Filing (2019); SoftBank Group Annual Reports; Wall Street Journal; Financial Times. "
-        "Prepared for Marfa.sa — Meeting 3, July 2, 2026. Format: Harvard Business School Case Method.",
+        "Figures checked against SEC filings, Dec 2026. Prepared for Marfa.sa — Meeting 3, July 2, 2026. Format: Harvard Business School Case Method.",
         footer_s
     )]], colWidths=[6.5*inch])
     ftable.setStyle(TableStyle([('BACKGROUND', (0,0), (-1,-1), gray_bg), ('TOPPADDING', (0,0), (-1,-1), 6), ('BOTTOMPADDING', (0,0), (-1,-1), 6)]))

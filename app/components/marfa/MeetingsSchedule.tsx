@@ -5,9 +5,9 @@ import Link from 'next/link';
 import Card from '../ui/Card';
 import { SCHEDULE_DATA, formatDate, getFridayDates, getThisFridayIndex } from './scheduleData';
 import AcademicModulesSection from './AcademicModulesSection';
-import ProgramStrip from './ProgramStrip';
+import ProgramStrip, { isFilteredOut, type ProgramFilter, type ProgramView } from './ProgramStrip';
 import EducationalDisclaimer from './EducationalDisclaimer';
-import { MEETING_PROGRAM, STUDENT_SHEETS } from './programData';
+import { MEETING_PROGRAM, STUDENT_SHEETS, unitName } from './programData';
 
 const METHOD_STEPS = [
     {
@@ -31,8 +31,9 @@ const METHOD_STEPS = [
 export default function MeetingsSchedule() {
     const scheduleDates = useMemo(() => getFridayDates(), []);
     const thisFridayIdx = useMemo(() => getThisFridayIndex(), []);
-    const [semester, setSemester] = useState<number | null>(null);
-    const dimmed = (idx: number) => semester !== null && MEETING_PROGRAM[idx + 1]?.semester !== semester;
+    const [view, setView] = useState<ProgramView>('unit');
+    const [filter, setFilter] = useState<ProgramFilter>(null);
+    const dimmed = (idx: number) => isFilteredOut(MEETING_PROGRAM[idx + 1], filter);
 
     return (
         <div className="space-y-12">
@@ -60,7 +61,7 @@ export default function MeetingsSchedule() {
                 ))}
             </div>
 
-            <ProgramStrip selected={semester} onSelect={setSemester} />
+            <ProgramStrip view={view} onViewChange={setView} filter={filter} onFilter={setFilter} />
 
             {/* Schedule Table */}
             <Card className="overflow-hidden bg-white border border-[#c9a84c]/20 rounded-3xl shadow-[0_8px_30px_rgba(10,15,30,0.06)]">
@@ -91,9 +92,14 @@ export default function MeetingsSchedule() {
                                     <td className="p-4 font-medium text-[#64748b]">
                                         <span className="block whitespace-nowrap">{row.encounter}</span>
                                         {MEETING_PROGRAM[idx + 1] && (
-                                            <span className="mt-1 inline-block text-[11px] font-bold text-[#8a6d1f] bg-[#faf8f2] border border-[#c9a84c]/30 rounded-full px-2 py-0.5 whitespace-nowrap">
-                                                الفصل {MEETING_PROGRAM[idx + 1].semester} · <span dir="ltr">{MEETING_PROGRAM[idx + 1].code}</span>
-                                            </span>
+                                            <>
+                                                <span className="mt-1 block text-[11px] font-bold text-[#0a0f1e]">
+                                                    {unitName(MEETING_PROGRAM[idx + 1].unit)}
+                                                </span>
+                                                <span className="mt-1 inline-block text-[11px] font-bold text-[#8a6d1f] bg-[#faf8f2] border border-[#c9a84c]/30 rounded-full px-2 py-0.5 whitespace-nowrap">
+                                                    الفصل {MEETING_PROGRAM[idx + 1].semester} · <span dir="ltr">{MEETING_PROGRAM[idx + 1].code}</span>
+                                                </span>
+                                            </>
                                         )}
                                     </td>
                                     <td className="p-4 text-[#c9a84c] font-bold whitespace-nowrap" dir="ltr">
@@ -178,8 +184,8 @@ export default function MeetingsSchedule() {
                                         {row.encounter}
                                     </span>
                                     {MEETING_PROGRAM[idx + 1] && (
-                                        <span className="text-[11px] font-bold text-[#8a6d1f] border border-[#c9a84c]/30 rounded-full px-2 py-1 whitespace-nowrap">
-                                            الفصل {MEETING_PROGRAM[idx + 1].semester} · <span dir="ltr">{MEETING_PROGRAM[idx + 1].code}</span>
+                                        <span className="text-[11px] font-bold text-[#8a6d1f] border border-[#c9a84c]/30 rounded-full px-2 py-1">
+                                            {unitName(MEETING_PROGRAM[idx + 1].unit)} · الفصل {MEETING_PROGRAM[idx + 1].semester} · <span dir="ltr">{MEETING_PROGRAM[idx + 1].code}</span>
                                         </span>
                                     )}
                                 </span>
@@ -244,7 +250,7 @@ export default function MeetingsSchedule() {
                     ))}
                 </div>
             </Card>
-            <AcademicModulesSection />
+            <AcademicModulesSection filter={filter} />
             <EducationalDisclaimer />
         </div>
     );

@@ -3,7 +3,8 @@
 import React from 'react';
 import Card from '../ui/Card';
 import { PUBLISHED_ACADEMIC_MODULES, type AcademicModuleSourceType } from './scheduleData';
-import { MODULE_PROGRAM } from './programData';
+import { MODULE_PROGRAM, unitName } from './programData';
+import { isFilteredOut, type ProgramFilter } from './ProgramStrip';
 
 const SOURCE_LABEL: Record<AcademicModuleSourceType, string> = {
     fictional: 'حالة افتراضية',
@@ -11,7 +12,7 @@ const SOURCE_LABEL: Record<AcademicModuleSourceType, string> = {
     'public-record': 'وقائع منشورة',
 };
 
-export default function AcademicModulesSection() {
+export default function AcademicModulesSection({ filter = null }: { filter?: ProgramFilter }) {
     if (PUBLISHED_ACADEMIC_MODULES.length === 0) return null;
 
     // Group by subject, keeping the order of ACADEMIC_MODULES (already sorted by module id).
@@ -47,17 +48,14 @@ export default function AcademicModulesSection() {
                     </div>
                     <div className="divide-y divide-[#c9a84c]/10">
                         {g.items.map((m) => (
-                            <div key={m.module} className="p-5 space-y-2">
+                            <div key={m.module} className={`p-5 space-y-2 transition-opacity ${isFilteredOut(MODULE_PROGRAM[m.module], filter) ? 'opacity-30' : ''}`}>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-xs font-bold text-[#64748b] bg-[#faf8f2] border border-[#c9a84c]/20 rounded-full px-3 py-1" dir="ltr">
-                                        {m.module}
-                                    </span>
                                     <span className="text-xs text-[#64748b] border border-[#c9a84c]/20 rounded-full px-3 py-1">
                                         {SOURCE_LABEL[m.sourceType]}
                                     </span>
                                     {MODULE_PROGRAM[m.module] && (
                                         <span className="text-xs font-bold text-[#8a6d1f] bg-[#faf8f2] border border-[#c9a84c]/30 rounded-full px-3 py-1">
-                                            الفصل {MODULE_PROGRAM[m.module].semester} · <span dir="ltr">{MODULE_PROGRAM[m.module].code}</span>
+                                            {unitName(MODULE_PROGRAM[m.module].unit)} · الفصل {MODULE_PROGRAM[m.module].semester} · <span dir="ltr">{MODULE_PROGRAM[m.module].code}</span>
                                         </span>
                                     )}
                                 </div>

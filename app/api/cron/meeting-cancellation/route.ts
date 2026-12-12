@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { createServiceClient } from '@/lib/supabase/service';
+import { callout, emailShell, esc, p } from '@/lib/email/layout';
 import { sendBatch } from '@/lib/resend-batch';
 
 export const maxDuration = 60;
@@ -21,41 +22,17 @@ function isCronAuthorized(request: Request): boolean {
 function buildCancellationHTML(email: string) {
   const name = email.split('@')[0];
 
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="font-family: 'Tajawal', 'Cairo', sans-serif; direction: rtl; background: #faf8f2; padding: 30px; margin: 0;">
-<div style="max-width: 600px; margin: auto; background: #ffffff; border: 1px solid #c9a84c33; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(10,15,30,0.06);">
-  <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); padding: 32px 24px; text-align: center;">
-    <h1 style="color: #c9a84c; font-size: 24px; margin: 0 0 8px 0;">⚓ مرفأ — لقاءات دراسات الحالة</h1>
-    <p style="color: #a0aec0; font-size: 13px; margin: 0;">حيث تَرسو الطموحات</p>
-  </div>
-  <div style="padding: 32px 24px;">
-
-    <div style="border: 2px solid #c9a84c; border-radius: 16px; padding: 24px; background: #faf8f2; margin-bottom: 24px;">
-      <h2 style="color: #0a0f1e; font-size: 18px; margin: 0 0 16px 0; text-align: center;">📅 تأجيل لقاء الذكاء الاصطناعي</h2>
-      <p style="color: #4a5b78; line-height: 1.9; font-size: 15px; margin: 0; text-align: center;">
-        عزيزنا ${name}،
-      </p>
-      <p style="color: #4a5b78; line-height: 1.9; font-size: 15px; margin: 16px 0 0 0; text-align: center;">
-        نحيطكم علماً بأن لقاء هذا الأسبوع حول <strong style="color: #0a0f1e;">الذكاء الاصطناعي</strong> — الذي كان مقرراً أن يقدمه <strong style="color: #0a0f1e;">المهندس أحمد يونس، الرئيس التنفيذي للتقنية في مرفأ</strong> — قد تم تأجيله نظراً لعدم اكتمال العدد المتوقع من الحضور.
-      </p>
-      <p style="color: #4a5b78; line-height: 1.9; font-size: 15px; margin: 16px 0 0 0; text-align: center;">
-        وسيُعقد اللقاء بإذن الله يوم <strong style="color: #c9a84c;">الجمعة 18 سبتمبر 2026</strong>، وسنوافيكم بالتفاصيل النهائية قريباً.
-      </p>
-    </div>
-
-    <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); border-radius: 16px; padding: 24px; text-align: center;">
-      <p style="color: #c9a84c; font-size: 15px; font-weight: bold; margin: 0;">نعتذر عن أي إزعاج، ونتطلع للقائكم قريباً.</p>
-    </div>
-
-    <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #c9a84c44; text-align: center;">
-      <p style="color: #64748b; font-size: 12px; margin: 0 0 4px 0;">📍 <a href="https://maps.app.goo.gl/hH2bhED852UMbL6Y9" style="color: #64748b; text-decoration: underline;">فندق هوليداي فيلا حائل</a> — بعد صلاة الجمعة من كل أسبوع</p>
-      <p style="color: #64748b; font-size: 11px; margin: 0;">www.marfa.sa &nbsp;|&nbsp; منصة مرفأ الاستثمارية &nbsp;|&nbsp; حائل 🇸🇦</p>
-    </div>
-  </div>
-</div>
-</body></html>`;
+  const body = `${p(`عزيزنا ${esc(name)}،`)}
+${p('نحيطكم علماً بأن لقاء هذا الأسبوع حول <b>الذكاء الاصطناعي</b> — الذي كان مقرراً أن يقدّمه <b>المهندس أحمد يونس، الرئيس التنفيذي للتقنية في مرفأ</b> — قد تم تأجيله نظراً لعدم اكتمال العدد المتوقع من الحضور.')}
+${callout('وسيُعقد اللقاء بإذن الله يوم <b style="color:#8a6d1f;">الجمعة 18 سبتمبر 2026</b>، وسنوافيكم بالتفاصيل النهائية قريباً.')}
+${p('نعتذر عن أي إزعاج، ونتطلع للقائكم قريباً.')}`;
+  return emailShell({
+    title: '📅 تأجيل لقاء الذكاء الاصطناعي',
+    subtitle: 'لقاءات دراسات الحالة',
+    preheader: 'اللقاء مؤجّل إلى الجمعة 18 سبتمبر 2026',
+    body,
+    footer: '📍 <a href="https://maps.app.goo.gl/hH2bhED852UMbL6Y9" style="color:#64748b;">فندق هوليداي فيلا حائل</a> — بعد صلاة الجمعة من كل أسبوع',
+  });
 }
 
 export async function GET(request: Request) {

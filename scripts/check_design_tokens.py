@@ -33,6 +33,7 @@ COVERED = [
     "app/components/marfa/ProgressLetter.tsx",
     "app/meetings/passport/letter/page.tsx",
     "lib/progress/notify.ts",
+    "lib/email/layout.ts",
     "app/api/progress/unsubscribe/route.ts",
 ]
 ALLOWED_HEX = {v.lower() for v in TOKENS["color"].values()}

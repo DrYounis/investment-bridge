@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createClient } from '@/lib/supabase/server';
+import { button, card, emailShell, h2, p } from '@/lib/email/layout';
 import { isSuperAdminEmail } from '@/lib/auth/adminEmails';
 
 function getResend() {
@@ -59,32 +60,11 @@ export async function POST(request: NextRequest) {
 }
 
 function buildAnnouncementHTML(name: string) {
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="font-family:'Tajawal','Cairo',sans-serif;direction:rtl;background:#faf8f2;padding:30px;margin:0">
-<div style="max-width:600px;margin:auto;background:#fff;border:1px solid #c9a84c33;border-radius:24px;overflow:hidden;box-shadow:0 8px 30px rgba(10,15,30,0.06)">
-  <div style="background:linear-gradient(135deg,#0a0f1e,#0d1628);padding:32px 24px;text-align:center">
-    <h1 style="color:#c9a84c;font-size:24px;margin:0 0 8px 0">🦈 محتوى جديد في المجلس الاستشاري</h1>
-    <p style="color:#a0aec0;font-size:13px;margin:0">${name}، أضفنا دليلاً دراسياً جديداً لجلسة التفاوض</p>
-  </div>
-  <div style="padding:32px 24px">
-    <div style="border-radius:16px;padding:24px;background:#faf8f2;margin-bottom:20px">
-      <p style="color:#0a0f1e;font-size:16px;font-weight:bold;margin:0 0 12px">📖 دليل نظريات التفاوض — Shark Tank</p>
-      <p style="color:#64748b;font-size:14px;line-height:1.8;margin:0">
-        دليل دراسي شامل يغطي نظريات التفاوض التوزيعي والتكاملي، مع أمثلة عملية من بيئة العمل — طلب زيادة راتب، توزيع المشاريع بين الزملاء، والمزيد.
-      </p>
-    </div>
-
-    <div style="text-align:center;margin-bottom:20px">
-      <a href="https://www.marfa.sa/meetings/majlis/6" style="display:inline-block;background:#c9a84c;color:#0a0f1e;padding:14px 32px;border-radius:50px;text-decoration:none;font-weight:bold;font-size:15px">📄 افتح ملفات الجلسة ←</a>
-    </div>
-
-    <div style="margin-top:32px;padding-top:20px;border-top:1px solid #c9a84c44;text-align:center">
-      <p style="color:#8a94a8;font-size:11px;margin:0">🏛️ المجلس الاستشاري — مرفأ &nbsp;|&nbsp; حائل 🇸🇦</p>
-      <p style="color:#8a94a8;font-size:11px;margin:4px 0 0">www.marfa.sa</p>
-    </div>
-  </div>
-</div>
-</body></html>`;
+  return emailShell({
+    title: '🦈 محتوى جديد في المجلس الاستشاري',
+    subtitle: `${name}، أضفنا دليلاً دراسياً جديداً لجلسة التفاوض`,
+    preheader: 'دليل نظريات التفاوض — Shark Tank',
+    body: `${card(`${h2('📖 دليل نظريات التفاوض — Shark Tank')}${p('دليل دراسي شامل يغطي نظريات التفاوض التوزيعي والتكاملي، مع أمثلة عملية من بيئة العمل — طلب زيادة راتب، توزيع المشاريع بين الزملاء، والمزيد.')}`)}
+${button('https://www.marfa.sa/meetings/majlis/6', '📄 افتح ملفات الجلسة ←')}`,
+  });
 }

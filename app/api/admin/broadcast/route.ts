@@ -3,32 +3,15 @@ import { createClient as createServerClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { Resend } from 'resend';
 import { isSuperAdminEmail } from '@/lib/auth/adminEmails';
+import { emailShell, esc, p } from '@/lib/email/layout';
 
 function buildEmailHTML(name: string, title: string, body: string): string {
-  return `
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="margin:0;padding:0;background:#0a0f1e;direction:rtl;font-family:Tajawal,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#0a0f1e;padding:30px 0;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="background:#0d1628;border-radius:12px;overflow:hidden;border-top:4px solid #c9a84c;">
-        <tr>
-          <td style="padding:32px 28px;text-align:right;">
-            <h2 style="color:#c9a84c;font-size:18px;margin:0 0 8px 0;font-weight:800;font-family:Tajawal,sans-serif;">مرفأ</h2>
-            <p style="color:#ffffff;font-size:15px;line-height:1.7;margin:16px 0 0 0;font-family:Tajawal,sans-serif;">مرحباً ${name}،</p>
-            <div style="color:#a0aec0;font-size:14px;line-height:1.8;margin-top:12px;font-family:Tajawal,sans-serif;white-space:pre-wrap;">${body}</div>
-            <hr style="border:none;border-top:1px solid #1a2540;margin:24px 0 12px 0;">
-            <p style="color:#64748b;font-size:11px;text-align:right;font-family:Tajawal,sans-serif;margin:0;">
-              فريق مرفأ — حيث تَرسو الطموحات
-            </p>
-          </td>
-        </tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
+  return emailShell({
+    title,
+    preheader: body.slice(0, 90),
+    body: `${p(`مرحباً ${esc(name)}،`)}<div class="m-text" style="font-size:16px;line-height:1.85;color:#0a0f1e;white-space:pre-wrap;">${body}</div>
+${p('فريق مرفأ — حيث تَرسو الطموحات', { muted: true, size: 14 })}`,
+  });
 }
 
 export async function POST(request: Request) {

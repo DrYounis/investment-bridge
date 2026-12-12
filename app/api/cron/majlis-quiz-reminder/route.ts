@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { createServiceClient } from '@/lib/supabase/service';
 import { SCHEDULE_DATA, getFridayDates, getMeetingDate, getMeetingNumberForFriday, formatDate, TOTAL_MEETINGS, type YouTubeLink } from '@/app/components/marfa/scheduleData';
+import { button, callout, card, emailShell, esc, h2, linkItem, p } from '@/lib/email/layout';
 import { sendBatch } from '@/lib/resend-batch';
 
 export const maxDuration = 60;
@@ -40,89 +41,27 @@ function buildMajlisReminderHTML(
 ) {
   const nextEntry = nextN >= 1 && nextN <= TOTAL_MEETINGS ? SCHEDULE_DATA[nextN - 1] : null;
 
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="font-family: 'Tajawal', 'Cairo', sans-serif; direction: rtl; background: #faf8f2; padding: 30px; margin: 0;">
-<div style="max-width: 600px; margin: auto; background: #ffffff; border: 1px solid #c9a84c33; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(10,15,30,0.06);">
-  <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); padding: 32px 24px; text-align: center;">
-    <h1 style="color: #c9a84c; font-size: 24px; margin: 0 0 8px 0;">🏛️ المجلس الاستشاري — مرفأ</h1>
-    <p style="color: #a0aec0; font-size: 13px; margin: 0;">حيث تَرسو الطموحات</p>
-  </div>
-  <div style="padding: 32px 24px;">
-
-    <!-- Hype block -->
-    <div style="border: 2px solid #c9a84c; border-radius: 16px; padding: 24px; background: #faf8f2; margin-bottom: 24px;">
-      <h2 style="color: #0a0f1e; font-size: 18px; margin: 0 0 12px 0; text-align: center;">اللقاء ${meeting.meetingNumber} انتهى… والقرار الآن قرارك</h2>
-      <p style="color: #4a5b78; line-height: 1.8; font-size: 15px; margin: 0; text-align: center;">
-        ناقشنا ${meeting.case} — لكن المجلس الاستشاري لا يكتفي بالحضور. سؤال الحالة بانتظارك، وإجابتك تُقيَّم من المستشار بدرجة من 5.
-      </p>
-    </div>
-
-    ${youtubeLinks && youtubeLinks.length > 0 ? `
-    <!-- YouTube clips -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 24px; background: #ffffff; margin-bottom: 24px;">
-      <h3 style="color: #0a0f1e; font-size: 16px; margin: 0 0 16px 0; text-align: center;">🎬 فيديوهات الحالة — شاهد قبل الإجابة</h3>
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        ${youtubeLinks.map(link => `
-        <a href="${link.url}" style="display: block; background: #faf8f2; border: 1px solid #c9a84c33; border-radius: 12px; padding: 14px 18px; text-decoration: none; color: #0a0f1e; text-align: center;">
-          <span style="display: inline-block; vertical-align: middle; margin-left: 8px;">▶️</span>
-          <span style="font-weight: bold; font-size: 14px;">${link.label}</span>
-        </a>
-        `).join('')}
-      </div>
-    </div>
-    ` : ''}
-
-    <!-- Question card -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 24px; background: #ffffff; margin-bottom: 24px;">
-      <h3 style="color: #0a0f1e; font-size: 16px; margin: 0 0 16px 0; text-align: center;">📋 سؤال الحالة — ${meeting.topic}</h3>
-      <p style="color: #4a5b78; line-height: 1.9; font-size: 15px; margin: 0; text-align: center;">${questionText}</p>
-    </div>
-
-    <!-- Deadline strip -->
-    <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); border-radius: 16px; padding: 24px; margin-bottom: 24px; text-align: center;">
-      <p style="color: #c9a84c; font-size: 16px; font-weight: bold; margin: 0 0 8px 0;">⏳ آخر موعد للإجابة: قبل ${deadlineDate}</p>
-      <p style="color: #a0aec0; font-size: 13px; margin: 0; line-height: 1.6;">إجابات المجلس الاستشاري تدخل في تقييمك الشهري أمام المجلس — الحضور وحده لا يكفي.</p>
-    </div>
-
-    <!-- CTA -->
-    <div style="text-align: center; margin-bottom: 24px;">
-      <a href="https://www.marfa.sa/meetings/majlis/${meeting.meetingNumber}" style="display: inline-block; background: #c9a84c; color: #0a0f1e; padding: 14px 32px; border-radius: 50px; text-decoration: none; font-weight: bold; font-size: 15px;">أجب الآن في المجلس الاستشاري ←</a>
-      <p style="color: #8a94a8; font-size: 11px; margin: 8px 0 0 0;">تحتاج تسجيل الدخول بحسابك في مرفأ</p>
-    </div>
-
-    ${glossaryTerms && glossaryTerms.length > 0 ? `
-    <!-- Related glossary terms -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 20px; background: #ffffff; margin-bottom: 24px; text-align: center;">
-      <h3 style="color: #0a0f1e; font-size: 14px; margin: 0 0 12px 0;">📚 مصطلحات مفيدة لهذه الحالة</h3>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
-        ${glossaryTerms.map(t => `
-        <span style="display: inline-block; background: #faf8f2; border: 1px solid #c9a84c33; border-radius: 20px; padding: 6px 14px; font-size: 13px; color: #0a0f1e;">
-          ${t.arabic_term}
-        </span>
-        `).join('')}
-      </div>
-      <a href="https://www.marfa.sa/learn/glossary" style="display: inline-block; margin-top: 12px; color: #c9a84c; font-size: 12px; font-weight: bold; text-decoration: none;">تصفح القاموس كاملاً (٣٠٠ مصطلح) ←</a>
-    </div>
-    ` : ''}
-
-    ${nextEntry ? `
-    <!-- Next week teaser -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 20px; background: #faf8f2; text-align: center;">
-      <p style="color: #0a0f1e; font-size: 14px; margin: 0 0 4px 0;">🔭 الأسبوع القادم: ${nextEntry.case} — ${nextEntry.topic}</p>
-      <p style="color: #8a94a8; font-size: 12px; margin: 0;">احضر وقد قرأت الحالة… ثم واجه سؤالها.</p>
-    </div>
-    ` : ''}
-
-    <!-- Footer -->
-    <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #c9a84c44; text-align: center;">
-      <p style="color: #64748b; font-size: 11px; margin: 0 0 4px 0;">🏛️ المجلس الاستشاري — لتقييم رواد الأعمال من قبل مستشارين معتمدين</p>
-      <p style="color: #64748b; font-size: 11px; margin: 0;">www.marfa.sa &nbsp;|&nbsp; منصة مرفأ الاستثمارية &nbsp;|&nbsp; حائل 🇸🇦</p>
-    </div>
-  </div>
-</div>
-</body></html>`;
+  const videos = youtubeLinks && youtubeLinks.length
+    ? `${h2('🎬 فيديوهات الحالة — شاهد قبل الإجابة')}${youtubeLinks.map((l) => linkItem(l.url, `▶️ ${esc(l.label)}`)).join('')}`
+    : '';
+  const terms = glossaryTerms && glossaryTerms.length
+    ? `${h2('📚 مصطلحات مفيدة لهذه الحالة')}${p(glossaryTerms.map((g) => `<span style="display:inline-block;background:#faf8f2;border:1px solid #e3d9b8;border-radius:20px;padding:6px 14px;margin:0 0 6px 4px;font-size:15px;">${esc(g.arabic_term)}</span>`).join(' '))}${p('<a href="https://www.marfa.sa/learn/glossary" style="color:#8a6d1f;font-weight:700;">تصفّح القاموس كاملاً ←</a>', { size: 15 })}`
+    : '';
+  const body = `${card(`${h2(`اللقاء ${meeting.meetingNumber} انتهى… والقرار الآن قرارك`)}${p(`ناقشنا ${esc(meeting.case)} — لكن المجلس الاستشاري لا يكتفي بالحضور. سؤال الحالة بانتظارك، وإجابتك تُقيَّم من المستشار بدرجة من 5.`)}`)}
+${videos}
+${h2(`📋 سؤال الحالة — ${esc(meeting.topic)}`)}
+${p(esc(questionText))}
+${callout(`<b>⏳ آخر موعد للإجابة: قبل ${esc(deadlineDate)}</b><br><span style="color:#64748b;font-size:15px;">إجابات المجلس الاستشاري تدخل في تقييمك الشهري — الحضور وحده لا يكفي.</span>`)}
+${button(`https://www.marfa.sa/meetings/majlis/${meeting.meetingNumber}`, 'أجب الآن في المجلس الاستشاري ←')}
+${p('تحتاج تسجيل الدخول بحسابك في مرفأ', { muted: true, size: 13 })}
+${terms}
+${nextEntry ? card(`${p(`🔭 <b>الأسبوع القادم:</b> ${esc(nextEntry.case)} — ${esc(nextEntry.topic)}`)}${p('احضر وقد قرأت الحالة… ثم واجه سؤالها.', { muted: true, size: 14 })}`) : ''}`;
+  return emailShell({
+    title: `سؤال المجلس — اللقاء ${meeting.meetingNumber}`,
+    subtitle: '🏛️ المجلس الاستشاري',
+    preheader: `آخر موعد للإجابة قبل ${deadlineDate}`,
+    body,
+  });
 }
 
 function isCronAuthorized(request: Request): boolean {

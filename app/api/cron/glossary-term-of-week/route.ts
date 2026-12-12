@@ -3,6 +3,7 @@ import { Resend } from 'resend';
 import { createServiceClient } from '@/lib/supabase/service';
 import { SCHEDULE_DATA, formatDate, getMeetingNumberForFriday } from '@/app/components/marfa/scheduleData';
 import { sendBatch } from '@/lib/resend-batch';
+import { button, callout, card, emailShell, esc, h2, p } from '@/lib/email/layout';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -19,59 +20,23 @@ function buildMultiTermHTML(
 ) {
   const meetingEntry = SCHEDULE_DATA[meetingNumber - 1];
 
-  const termsHTML = terms.map((term) => `
-    <div style="border: 2px solid #c9a84c33; border-radius: 20px; padding: 24px; background: #ffffff; margin-bottom: 20px;">
-      <div style="text-align: center; margin-bottom: 16px;">
-        <p style="color: #0a0f1e; font-size: 24px; font-weight: 900; margin: 0 0 4px 0;" dir="ltr">${term.english_term}</p>
-        <p style="color: #c9a84c; font-size: 20px; font-weight: 800; margin: 0;">${term.arabic_term}</p>
-      </div>
-      ${term.short_desc_ar ? `
-      <div style="border: 1px solid #c9a84c33; border-radius: 12px; padding: 14px; background: #faf8f2; margin-bottom: 12px; text-align: center;">
-        <p style="color: #4a5b78; font-size: 14px; line-height: 1.8; margin: 0;">${term.short_desc_ar}</p>
-      </div>` : ''}
-      <div style="border: 1px solid #c9a84c33; border-radius: 12px; padding: 14px; background: #ffffff; margin-bottom: 12px;">
-        <h4 style="color: #0a0f1e; font-size: 13px; margin: 0 0 6px 0; text-align: center;">📝 التعريف الكامل</h4>
-        <p style="color: #4a5b78; font-size: 13px; line-height: 1.8; margin: 0;">${term.arabic_def}</p>
-      </div>
-      ${term.example_ar ? `
-      <div style="border: 1px solid #c9a84c33; border-radius: 12px; padding: 14px; background: #fdf9ef;">
-        <h4 style="color: #0a0f1e; font-size: 13px; margin: 0 0 6px 0; text-align: center;">💡 مثال من الواقع</h4>
-        <p style="color: #4a5b78; font-size: 13px; line-height: 1.8; margin: 0;">${term.example_ar}</p>
-      </div>` : ''}
-    </div>
-  `).join('');
-
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="font-family: 'Tajawal', 'Cairo', sans-serif; direction: rtl; background: #faf8f2; padding: 30px; margin: 0;">
-<div style="max-width: 600px; margin: auto; background: #ffffff; border: 1px solid #c9a84c33; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(10,15,30,0.06);">
-  <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); padding: 32px 24px; text-align: center;">
-    <h1 style="color: #c9a84c; font-size: 22px; margin: 0 0 6px 0;">📖 مصطلحات الأسبوع — مرفأ</h1>
-    <p style="color: #a0aec0; font-size: 13px; margin: 0;">حيث تَرسو المعرفة</p>
-  </div>
-  <div style="padding: 32px 24px;">
-    <div style="text-align: center; margin-bottom: 24px;">
-      <p style="color: #4a5b78; font-size: 14px; line-height: 1.8; margin: 0;">
-        استعداداً للقاء الجمعة القادمة عن <strong>${meetingEntry?.topic || ''}</strong> — ${terms.length} مصطلحات أساسية لفهم حالة ${meetingEntry?.case || ''} قبل الحضور.
-      </p>
-    </div>
-    ${termsHTML}
-    ${meetingEntry ? `
-    <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); border-radius: 16px; padding: 20px; margin-bottom: 24px; text-align: center;">
-      <p style="color: #c9a84c; font-size: 15px; font-weight: bold; margin: 0 0 6px 0;">🔭 الجمعة القادمة — ${meetingEntry.encounter}</p>
-      <p style="color: #a0aec0; font-size: 14px; margin: 0;">${meetingEntry.case} — ${meetingEntry.topic}</p>
-    </div>` : ''}
-    <div style="text-align: center; margin-bottom: 24px;">
-      <a href="https://www.marfa.sa/learn/glossary" style="display: inline-block; background: #c9a84c; color: #0a0f1e; padding: 12px 28px; border-radius: 50px; text-decoration: none; font-weight: bold; font-size: 14px;">تصفح القاموس كاملاً (٣٠٠ مصطلح) ←</a>
-    </div>
-    <div style="padding-top: 20px; border-top: 1px solid #c9a84c44; text-align: center;">
-      <p style="color: #64748b; font-size: 10px; margin: 0;">📖 مصطلحات الأسبوع — تصلك كل اثنين صباحاً لتحضيرك للقاء الجمعة</p>
-      <p style="color: #64748b; font-size: 10px; margin: 4px 0 0 0;">www.marfa.sa &nbsp;|&nbsp; منصة مرفأ الاستثمارية &nbsp;|&nbsp; حائل 🇸🇦</p>
-    </div>
-  </div>
-</div>
-</body></html>`;
+  const termBlock = (term: (typeof terms)[number]) => card(`<div style="text-align:center;margin-bottom:10px;">
+<div dir="ltr" style="font-size:22px;font-weight:900;color:#0a0f1e;line-height:1.3;">${esc(term.english_term)}</div>
+<div style="font-size:20px;font-weight:800;color:#8a6d1f;line-height:1.5;">${esc(term.arabic_term)}</div></div>
+${term.short_desc_ar ? p(esc(term.short_desc_ar)) : ''}
+${p(`<b>📝 التعريف:</b> ${esc(term.arabic_def)}`)}
+${term.example_ar ? p(`<b>💡 مثال من الواقع:</b> ${esc(term.example_ar)}`, { size: 15 }) : ''}`);
+  const body = `${p(`استعداداً للقاء الجمعة القادمة عن <b>${esc(meetingEntry?.topic || '')}</b> — ${terms.length} مصطلحات أساسية لفهم حالة ${esc(meetingEntry?.case || '')} قبل الحضور.`)}
+${terms.map(termBlock).join('')}
+${meetingEntry ? callout(`<b>🔭 الجمعة القادمة — ${esc(meetingEntry.encounter)}</b><br>${esc(meetingEntry.case)} — ${esc(meetingEntry.topic)}`) : ''}
+${button('https://www.marfa.sa/learn/glossary', 'تصفّح القاموس كاملاً ←')}`;
+  return emailShell({
+    title: '📖 مصطلحات الأسبوع',
+    subtitle: 'تحضيرك للقاء الجمعة',
+    preheader: terms.map((x) => x.arabic_term).join(' · '),
+    body,
+    footer: 'تصلك مصطلحات الأسبوع كل اثنين صباحاً',
+  });
 }
 
 function buildTermOfWeekHTML(
@@ -91,71 +56,21 @@ function buildTermOfWeekHTML(
   const hasShortDesc = term.short_desc_en || term.short_desc_ar;
   const hasExample = term.example_en || term.example_ar;
 
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="font-family: 'Tajawal', 'Cairo', sans-serif; direction: rtl; background: #faf8f2; padding: 30px; margin: 0;">
-<div style="max-width: 600px; margin: auto; background: #ffffff; border: 1px solid #c9a84c33; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(10,15,30,0.06);">
-  
-  <!-- Header -->
-  <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); padding: 32px 24px; text-align: center;">
-    <h1 style="color: #c9a84c; font-size: 22px; margin: 0 0 6px 0;">📖 مصطلح الأسبوع — مرفأ</h1>
-    <p style="color: #a0aec0; font-size: 13px; margin: 0;">حيث تَرسو المعرفة</p>
-  </div>
-
-  <div style="padding: 32px 24px;">
-
-    <!-- Term -->
-    <div style="text-align: center; margin-bottom: 24px;">
-      <p style="color: #0a0f1e; font-size: 26px; font-weight: 900; margin: 0 0 4px 0;" dir="ltr">${term.english_term}</p>
-      <p style="color: #c9a84c; font-size: 22px; font-weight: 800; margin: 0;">${term.arabic_term}</p>
-    </div>
-
-    ${hasShortDesc ? `
-    <!-- Short description -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 20px; background: #faf8f2; margin-bottom: 16px; text-align: center;">
-      <p style="color: #4a5b78; font-size: 14px; line-height: 1.9; margin: 0;">${term.short_desc_ar || term.short_desc_en || ''}</p>
-      ${term.short_desc_en && term.short_desc_ar ? `<p style="color: #8a94a8; font-size: 12px; line-height: 1.7; margin: 8px 0 0 0;" dir="ltr">${term.short_desc_en}</p>` : ''}
-    </div>
-    ` : ''}
-
-    <!-- Full definition -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 20px; background: #ffffff; margin-bottom: 16px;">
-      <h3 style="color: #0a0f1e; font-size: 14px; margin: 0 0 8px 0; text-align: center;">📝 التعريف</h3>
-      <p style="color: #4a5b78; font-size: 14px; line-height: 1.9; margin: 0;">${term.arabic_def}</p>
-    </div>
-
-    ${hasExample ? `
-    <!-- Example -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 20px; background: #ffffff; margin-bottom: 16px;">
-      <h3 style="color: #0a0f1e; font-size: 14px; margin: 0 0 8px 0; text-align: center;">💡 مثال تطبيقي</h3>
-      <p style="color: #4a5b78; font-size: 14px; line-height: 1.9; margin: 0;">${term.example_ar || term.example_en || ''}</p>
-      ${term.example_en && term.example_ar ? `<p style="color: #8a94a8; font-size: 12px; line-height: 1.7; margin: 8px 0 0 0;" dir="ltr">${term.example_en}</p>` : ''}
-    </div>
-    ` : ''}
-
-    <!-- Meeting teaser -->
-    ${meetingEntry ? `
-    <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); border-radius: 16px; padding: 20px; margin-bottom: 24px; text-align: center;">
-      <p style="color: #c9a84c; font-size: 14px; font-weight: bold; margin: 0 0 6px 0;">🔭 الجمعة القادمة — ${meetingEntry.encounter}</p>
-      <p style="color: #a0aec0; font-size: 13px; margin: 0;">${meetingEntry.case} — ${meetingEntry.topic}</p>
-      <p style="color: #8a94a8; font-size: 11px; margin: 6px 0 0 0;">هذا المصطلح سيساعدك في فهم حالة الجمعة القادمة</p>
-    </div>
-    ` : ''}
-
-    <!-- CTA -->
-    <div style="text-align: center; margin-bottom: 24px;">
-      <a href="https://www.marfa.sa/learn/glossary" style="display: inline-block; background: #c9a84c; color: #0a0f1e; padding: 12px 28px; border-radius: 50px; text-decoration: none; font-weight: bold; font-size: 14px;">تصفح القاموس كاملاً ←</a>
-    </div>
-
-    <!-- Footer -->
-    <div style="padding-top: 20px; border-top: 1px solid #c9a84c44; text-align: center;">
-      <p style="color: #64748b; font-size: 10px; margin: 0;">📖 مصطلح الأسبوع — يصلك كل اثنين صباحاً لتحضيرك للقاء الجمعة</p>
-      <p style="color: #64748b; font-size: 10px; margin: 4px 0 0 0;">www.marfa.sa &nbsp;|&nbsp; منصة مرفأ الاستثمارية &nbsp;|&nbsp; حائل 🇸🇦</p>
-    </div>
-  </div>
-</div>
-</body></html>`;
+  const body = `<div style="text-align:center;margin:4px 0 14px;">
+<div dir="ltr" style="font-size:26px;font-weight:900;color:#0a0f1e;line-height:1.3;">${esc(term.english_term)}</div>
+<div style="font-size:22px;font-weight:800;color:#8a6d1f;line-height:1.5;">${esc(term.arabic_term)}</div></div>
+${hasShortDesc ? card(`${p(esc(term.short_desc_ar || term.short_desc_en || ''))}${term.short_desc_en && term.short_desc_ar ? `<p dir="ltr" style="margin:0;font-size:14px;line-height:1.7;color:#64748b;text-align:left;">${esc(term.short_desc_en)}</p>` : ''}`) : ''}
+${h2('📝 التعريف')}${p(esc(term.arabic_def))}
+${hasExample ? `${h2('💡 مثال تطبيقي')}${p(esc(term.example_ar || term.example_en || ''))}${term.example_en && term.example_ar ? `<p dir="ltr" style="margin:0 0 14px;font-size:14px;line-height:1.7;color:#64748b;text-align:left;">${esc(term.example_en)}</p>` : ''}` : ''}
+${meetingEntry ? callout(`<b>🔭 الجمعة القادمة — ${esc(meetingEntry.encounter)}</b><br>${esc(meetingEntry.case)} — ${esc(meetingEntry.topic)}<br><span style="color:#64748b;font-size:14px;">هذا المصطلح سيساعدك في فهم حالة الجمعة القادمة</span>`) : ''}
+${button('https://www.marfa.sa/learn/glossary', 'تصفّح القاموس كاملاً ←')}`;
+  return emailShell({
+    title: `📖 مصطلح الأسبوع: ${term.arabic_term}`,
+    subtitle: 'تحضيرك للقاء الجمعة',
+    preheader: `${term.english_term} — ${term.short_desc_ar || ''}`,
+    body,
+    footer: 'يصلك مصطلح الأسبوع كل اثنين صباحاً',
+  });
 }
 
 function isCronAuthorized(request: Request): boolean {

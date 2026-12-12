@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendBatch } from '@/lib/resend-batch'
+import { button, card, emailShell, h2, p, stat } from '@/lib/email/layout'
 
 export const maxDuration = 60
 
@@ -18,42 +19,24 @@ function buildDigestHTML(email: string, name: string, data: {
 }) {
   const hasSignals = data.views > 0 || data.downloads > 0 || data.interests > 0
 
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="font-family:'Tajawal','Cairo',sans-serif;direction:rtl;background:#faf8f2;padding:30px;margin:0">
-<div style="max-width:600px;margin:auto;background:#fff;border:1px solid #c9a84c33;border-radius:24px;overflow:hidden;box-shadow:0 8px 30px rgba(10,15,30,0.06)">
-  <div style="background:linear-gradient(135deg,#0a0f1e,#0d1628);padding:32px 24px;text-align:center">
-    <h1 style="color:#c9a84c;font-size:24px;margin:0 0 8px 0">⚓ مرفأ — ملخصك الأسبوعي</h1>
-    <p style="color:#a0aec0;font-size:13px;margin:0">${name}، هذه خلاصة نشاطك هذا الأسبوع</p>
-  </div>
-  <div style="padding:32px 24px">
-    ${hasSignals ? `
-    <div style="border-radius:16px;padding:24px;background:#faf8f2;margin-bottom:20px">
-      ${data.views > 0 ? `<p style="color:#0a0f1e;font-size:15px;margin:0 0 12px">👀 ${data.views} مشاهدة لملفك هذا الأسبوع</p>` : ''}
-      ${data.downloads > 0 ? `<p style="color:#0a0f1e;font-size:15px;margin:0 0 12px">📥 ${data.downloads} تحميل لعرضك</p>` : ''}
-      ${data.interests > 0 ? `<p style="color:#0a0f1e;font-size:15px;margin:0">⭐ ${data.interests} مستثمر أبدى اهتماماً</p>` : ''}
-    </div>` : `
-    <div style="border-radius:16px;padding:24px;background:#faf8f2;margin-bottom:20px;text-align:center">
-      <p style="color:#64748b;font-size:14px;margin:0">أكمل ملفك الشخصي وارفع عرضك التقديمي لتظهر إحصائياتك هنا</p>
-    </div>`}
-
-    <div style="border:2px solid #c9a84c;border-radius:16px;padding:24px;background:#faf8f2;margin-bottom:20px;text-align:center">
-      <p style="color:#0a0f1e;font-size:15px;font-weight:bold;margin:0 0 8px">📊 مؤشر الجاهزية الاستثمارية</p>
-      <p style="color:#c9a84c;font-size:32px;font-weight:900;margin:0">${data.totalScore}% — ${data.grade}</p>
-    </div>
-
-    <div style="text-align:center">
-      <a href="https://www.marfa.sa/dashboard/hub" style="display:inline-block;background:#c9a84c;color:#0a0f1e;padding:14px 32px;border-radius:50px;text-decoration:none;font-weight:bold;font-size:15px">افتح لوحة التحكم</a>
-    </div>
-
-    <div style="margin-top:32px;padding-top:20px;border-top:1px solid #c9a84c44;text-align:center">
-      <p style="color:#64748b;font-size:11px;margin:0">لإيقاف الملخص الأسبوعي، عدّل تفضيلاتك من صفحة ملفك الشخصي</p>
-      <p style="color:#64748b;font-size:11px;margin:4px 0 0">www.marfa.sa | منصة مرفأ الاستثمارية | حائل 🇸🇦</p>
-    </div>
-  </div>
-</div>
-</body></html>`
+  const signals = hasSignals
+    ? card([
+        data.views > 0 ? p(`👀 <b>${data.views}</b> مشاهدة لملفك هذا الأسبوع`) : '',
+        data.downloads > 0 ? p(`📥 <b>${data.downloads}</b> تحميل لعرضك`) : '',
+        data.interests > 0 ? p(`⭐ <b>${data.interests}</b> مستثمر أبدى اهتماماً`) : '',
+      ].join(''))
+    : card(p('أكمل ملفك الشخصي وارفع عرضك التقديمي لتظهر إحصائياتك هنا', { muted: true }))
+  const body = `${signals}
+${h2('📊 مؤشر الجاهزية الاستثمارية')}
+${stat(`${data.totalScore}%`, data.grade)}
+${button('https://www.marfa.sa/dashboard/hub', 'افتح لوحة التحكم')}`
+  return emailShell({
+    title: 'ملخصك الأسبوعي',
+    subtitle: `${name}، هذه خلاصة نشاطك هذا الأسبوع`,
+    preheader: `مؤشر الجاهزية ${data.totalScore}% — ${data.grade}`,
+    body,
+    footer: 'لإيقاف الملخص الأسبوعي، عدّل تفضيلاتك من صفحة ملفك الشخصي',
+  })
 }
 
 function isCronAuthorized(request: Request): boolean {

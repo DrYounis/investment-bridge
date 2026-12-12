@@ -3,6 +3,7 @@ import { Resend } from 'resend';
 import { createServiceClient } from '@/lib/supabase/service';
 import { SCHEDULE_DATA, getFridayDates, getMeetingDate, getMeetingNumberForFriday, formatDate, TOTAL_MEETINGS } from '@/app/components/marfa/scheduleData';
 import { sendBatch } from '@/lib/resend-batch';
+import { button, callout, card, emailShell, esc, h2, p } from '@/lib/email/layout';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -31,48 +32,19 @@ function buildMidweekHTML(
 ) {
   const remaining = totalCount - answeredCount;
 
-  return `<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head><meta charset="UTF-8"></head>
-<body style="font-family: 'Tajawal', 'Cairo', sans-serif; direction: rtl; background: #faf8f2; padding: 30px; margin: 0;">
-<div style="max-width: 600px; margin: auto; background: #ffffff; border: 1px solid #c9a84c33; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(10,15,30,0.06);">
-  <div style="background: linear-gradient(135deg, #0a0f1e, #0d1628); padding: 32px 24px; text-align: center;">
-    <h1 style="color: #c9a84c; font-size: 22px; margin: 0 0 6px 0;">⏰ تذكير — المجلس الاستشاري بانتظارك</h1>
-    <p style="color: #a0aec0; font-size: 13px; margin: 0;">لا تدع الفرصة تفوتك</p>
-  </div>
-  <div style="padding: 32px 24px;">
-
-    <!-- Urgency -->
-    <div style="border: 2px solid #ef4444; border-radius: 16px; padding: 20px; background: #fef2f2; margin-bottom: 20px; text-align: center;">
-      <p style="color: #ef4444; font-size: 16px; font-weight: bold; margin: 0 0 6px 0;">⌛ بقي 3 أيام فقط</p>
-      <p style="color: #4a5b78; font-size: 14px; margin: 0;">${answeredCount} من ${totalCount} أجابوا — ومازالت فرصتك قائمة</p>
-    </div>
-
-    <!-- Question -->
-    <div style="border: 1px solid #c9a84c33; border-radius: 16px; padding: 20px; background: #ffffff; margin-bottom: 20px;">
-      <h3 style="color: #0a0f1e; font-size: 15px; margin: 0 0 10px 0; text-align: center;">📋 سؤال اللقاء ${meeting.meetingNumber} — ${meeting.topic}</h3>
-      <p style="color: #4a5b78; line-height: 1.9; font-size: 14px; margin: 0; text-align: center;">${questionText}</p>
-    </div>
-
-    <!-- CTA -->
-    <div style="text-align: center; margin-bottom: 20px;">
-      <a href="https://www.marfa.sa/meetings/majlis/${meeting.meetingNumber}" style="display: inline-block; background: #c9a84c; color: #0a0f1e; padding: 14px 32px; border-radius: 50px; text-decoration: none; font-weight: bold; font-size: 15px;">أجب الآن ←</a>
-      <p style="color: #8a94a8; font-size: 11px; margin: 6px 0 0 0;">آخر موعد: قبل ${deadlineDate}</p>
-    </div>
-
-    <!-- Social proof -->
-    ${answeredCount > 0 ? `
-    <div style="border: 1px solid #c9a84c33; border-radius: 12px; padding: 14px; background: #faf8f2; text-align: center; margin-bottom: 20px;">
-      <p style="color: #4a5b78; font-size: 13px; margin: 0;">${answeredCount} من زملائك أجابوا بالفعل — إجابتك تُحدث فرقاً في تقييمك الشهري.</p>
-    </div>` : ''}
-
-    <!-- Footer -->
-    <div style="padding-top: 16px; border-top: 1px solid #c9a84c44; text-align: center;">
-      <p style="color: #64748b; font-size: 10px; margin: 0;">🏛️ المجلس الاستشاري — مرفأ | www.marfa.sa</p>
-    </div>
-  </div>
-</div>
-</body></html>`;
+  void remaining;
+  const body = `${callout(`<b style="color:#8a6d1f;">⌛ بقي 3 أيام فقط</b><br>${answeredCount} من ${totalCount} أجابوا — وما زالت فرصتك قائمة`)}
+${h2(`📋 سؤال اللقاء ${meeting.meetingNumber} — ${esc(meeting.topic)}`)}
+${p(esc(questionText))}
+${button(`https://www.marfa.sa/meetings/majlis/${meeting.meetingNumber}`, 'أجب الآن ←')}
+${p(`آخر موعد: قبل ${esc(deadlineDate)}`, { muted: true, size: 14 })}
+${answeredCount > 0 ? card(p(`${answeredCount} من زملائك أجابوا بالفعل — إجابتك تُحدث فرقاً في تقييمك الشهري.`)) : ''}`;
+  return emailShell({
+    title: '⏰ المجلس الاستشاري بانتظارك',
+    subtitle: 'لا تدع الفرصة تفوتك',
+    preheader: `بقي 3 أيام — آخر موعد قبل ${deadlineDate}`,
+    body,
+  });
 }
 
 function isCronAuthorized(request: Request): boolean {

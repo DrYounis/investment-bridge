@@ -1,3 +1,4 @@
+import { emailShell, esc, p } from '@/lib/email/layout';
 import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { createServiceClient } from '@/lib/supabase/service';
@@ -62,22 +63,15 @@ export async function POST(req: NextRequest) {
       from: 'noreply@marfa.sa',
       to: normalizedEmail,
       subject: 'رمز التحقق - منصة مرفأ الاستثمارية',
-      html: `
-        <div style="font-family: 'Tajawal', sans-serif; direction: rtl; text-align: right; padding: 30px; background: #f8fafc; border-radius: 16px; max-width: 480px; margin: auto;">
-          <div style="text-align: center; margin-bottom: 24px;">
-            <h1 style="color: #0a192f; margin: 0; font-size: 24px;">🔐 رمز التحقق</h1>
-            <p style="color: #64748b; font-size: 14px; margin-top: 8px;">مرحباً بك في منصة مرفأ الاستثمارية</p>
-          </div>
-          <div style="background: white; border-radius: 12px; padding: 24px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-            <p style="color: #475569; font-size: 14px; margin: 0 0 16px;">رمز التحقق الخاص بك هو:</p>
-            <div style="font-size: 40px; font-weight: 900; letter-spacing: 12px; color: #1e40af; background: #eff6ff; padding: 16px 24px; border-radius: 12px; display: inline-block; direction: ltr;">
-              ${code}
-            </div>
-            <p style="color: #94a3b8; font-size: 12px; margin-top: 16px;">صالح لمدة 10 دقائق</p>
-          </div>
-          <p style="color: #94a3b8; font-size: 11px; margin-top: 20px; text-align: center;">إذا لم تطلب هذا الرمز، يرجى تجاهل هذا البريد.</p>
-        </div>
-      `,
+      html: emailShell({
+        title: '🔐 رمز التحقق',
+        subtitle: 'مرحباً بك في مرفأ',
+        preheader: `رمز التحقق: ${code} — صالح لمدة 10 دقائق`,
+        body: `${p('رمز التحقق الخاص بك هو:')}
+<div dir="ltr" style="text-align:center;margin:8px 0 14px;"><span style="display:inline-block;font-family:Cairo,'Courier New',monospace;font-size:36px;font-weight:900;letter-spacing:8px;color:#0a0f1e;background:#faf8f2;border:2px solid #c9a84c;border-radius:12px;padding:12px 18px;">${esc(code)}</span></div>
+${p('صالح لمدة 10 دقائق.', { muted: true, size: 14 })}
+${p('إذا لم تطلب هذا الرمز، يرجى تجاهل هذا البريد.', { muted: true, size: 14 })}`,
+      }),
     });
 
     if (resendError) {

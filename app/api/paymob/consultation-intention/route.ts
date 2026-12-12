@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
         source: 'consultation',
         consultation: JSON.stringify(consultationDetails),
       },
-      redirection_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/consultation-success`,
+      redirection_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://www.marfa.sa'}/dashboard/consultation-success`,
     };
 
     const paymobSecretKey = process.env.PAYMOB_SECRET_KEY;

@@ -102,8 +102,8 @@ export async function POST(request: Request) {
       extras: reference
         ? { user_id: user.id, kind: 'units', reference }
         : { user_id: user.id, product_id: productId },
-      redirection_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/payment-success`,
-      notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/paymob/webhook`,
+      redirection_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://www.marfa.sa'}/dashboard/payment-success`,
+      notification_url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://www.marfa.sa'}/api/paymob/webhook`,
     };
 
     const paymobSecretKey = process.env.PAYMOB_SECRET_KEY;

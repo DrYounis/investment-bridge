@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
+import { checkAndNotify } from '@/lib/progress/notify';
 import { createServiceClient } from '@/lib/supabase/service';
 import { createClient } from '@/lib/supabase/server';
 import { isSuperAdminEmail } from '@/lib/auth/adminEmails';
@@ -95,6 +96,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: insErr.message }, { status: 500 });
     }
 
+    after(() => checkAndNotify(profile.id).catch(() => {}));
     return NextResponse.json({ success: true, full_name: profile.full_name, student_number: profile.student_number });
   } catch (err) {
     console.error('[attendance] POST', err);

@@ -16,6 +16,16 @@ const nextConfig: NextConfig = {
     ],
   },
 
+  // Headless Chromium for the «رسالة إنجاز» PDF (lib/progress/pdf.ts): keep it out of the bundle
+  // and ship its compressed binary with the functions that send progress notices.
+  serverExternalPackages: ['@sparticuz/chromium', 'puppeteer'],
+  outputFileTracingIncludes: {
+    '/api/cron/progress-notices': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/api/admin/attendance': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/meetings/passport': ['./node_modules/@sparticuz/chromium/bin/**'],
+    '/admin/passport': ['./node_modules/@sparticuz/chromium/bin/**'],
+  },
+
   // Request size limits for server actions
   experimental: {
     serverActions: {

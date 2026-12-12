@@ -2,6 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
+import { checkAndNotify, sendProgressNow } from '@/lib/progress/notify';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isSuperAdminEmail } from '@/lib/auth/adminEmails';
@@ -53,6 +55,7 @@ export async function toggleListen(formData: FormData) {
         await supabase.from('episode_listens').delete().eq('profile_id', user.id).eq('episode_code', code);
     } else {
         await supabase.from('episode_listens').upsert({ profile_id: user.id, episode_code: code }, { onConflict: 'profile_id,episode_code' });
+        after(() => checkAndNotify(user.id).catch(() => {}));
     }
     revalidatePath('/meetings/passport');
 }
@@ -72,6 +75,7 @@ export async function saveDecisionNote(formData: FormData) {
         ? await supabase.from('unit_decision_notes').update({ body, updated_at: new Date().toISOString() }).eq('id', existing.id)
         : await supabase.from('unit_decision_notes').insert({ profile_id: user.id, unit_id: unitId, body });
     if (error) redirect(`${back}&error=save#unit-${unitId}`);
+    after(() => checkAndNotify(user.id).catch(() => {}));
     revalidatePath('/meetings/passport');
     redirect(`${back}&saved=1#unit-${unitId}`);
 }
@@ -88,4 +92,14 @@ export async function commentOnNote(formData: FormData) {
         .update({ presenter_comment: comment || null, commented_at: comment ? new Date().toISOString() : null })
         .eq('id', id);
     revalidatePath('/admin/passport');
+}
+
+/** Admin: email a member their current «رسالة إنجاز» now. */
+export async function sendLetterNow(formData: FormData) {
+    const { user } = await requireUser('/admin/passport');
+    if (!isSuperAdminEmail(user.email)) redirect('/');
+    const id = String(formData.get('profile_id') ?? '');
+    if (!/^[0-9a-f-]{36}$/.test(id)) redirect('/admin/passport');
+    const result = await sendProgressNow(id);
+    redirect(`/admin/passport?letter=${encodeURIComponent(result)}`);
 }

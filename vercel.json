@@ -44,6 +44,10 @@
     {
       "path": "/api/cron/majlis-quiz-reminder-midweek",
       "schedule": "0 5 * * 3"
+    },
+    {
+      "path": "/api/cron/progress-notices",
+      "schedule": "0 15 * * *"
     }
   ]
 }

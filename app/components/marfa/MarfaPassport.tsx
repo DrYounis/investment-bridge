@@ -104,6 +104,9 @@ export default function MarfaPassport({
                             {membership ? 'تعديل انضمامي' : `انضم إلى ${CURRENT_COHORT.nameAr}`}
                         </Link>
                     )}
+                    <Link href="/meetings/passport/letter" className="rounded-full px-4 py-2 text-sm font-bold border border-[#c9a84c] text-[#c9a84c] hover:bg-[#c9a84c] hover:text-[#0a0f1e]">
+                        رسالة إنجازي (PDF)
+                    </Link>
                     {noticeReady && (
                         <Link href="/meetings/passport/notice" className="rounded-full px-4 py-2 text-sm font-bold border border-[#c9a84c] text-[#c9a84c] hover:bg-[#c9a84c] hover:text-[#0a0f1e]">
                             إفادة الإتمام ←

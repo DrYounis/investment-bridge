@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { isSuperAdminEmail } from '@/lib/auth/adminEmails';
-import { commentOnNote } from '@/app/actions/passport';
+import { commentOnNote, sendLetterNow } from '@/app/actions/passport';
 import { CURRENT_COHORT, PATH_LABEL, type CohortPath } from '@/app/components/marfa/cohortConfig';
 import { unitName } from '@/app/components/marfa/programData';
 
@@ -12,7 +12,16 @@ type Member = { profile_id: string; path: string; unit_id: number | null; field:
 type Note = { id: string; profile_id: string; unit_id: number; body: string; submitted_at: string; updated_at: string; presenter_comment: string | null };
 
 /** Cohort roster and decision notes. Super admins only (checked here on the server, not just in the shell). */
-export default async function AdminPassportPage() {
+const LETTER_FLASH: Record<string, string> = {
+    sent: 'أُرسلت رسالة الإنجاز إلى بريد العضو.',
+    'opted-out': 'لم تُرسل: العضو أوقف رسائل التشجيع.',
+    'send-failed': 'تعذّر الإرسال (لا بريد للعضو أو خطأ في الخدمة).',
+    'no-profile': 'لم يُعثر على العضو.',
+};
+
+export default async function AdminPassportPage({ searchParams }: { searchParams: Promise<{ letter?: string }> }) {
+    const { letter } = await searchParams;
+    const letterFlash = letter ? LETTER_FLASH[letter] ?? null : null;
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || !isSuperAdminEmail(user.email)) notFound();
@@ -50,10 +59,11 @@ export default async function AdminPassportPage() {
 
             <section className="space-y-3">
                 <h2 className="font-bold text-[#c9a84c]">أعضاء الدفعة</h2>
+                {letterFlash && <p className="rounded-xl border border-[#c9a84c]/40 p-3 text-sm text-[#e3d9b8]">{letterFlash}</p>}
                 <div className="overflow-x-auto rounded-2xl border border-[#c9a84c]/30">
                     <table className="w-full text-sm">
                         <thead className="bg-[#c9a84c]/10 text-[#e3d9b8]">
-                            <tr><th className="p-3 text-right">العضو</th><th className="p-3 text-right">المسار</th><th className="p-3 text-right">المجال</th><th className="p-3 text-right">الهدف</th></tr>
+                            <tr><th className="p-3 text-right">العضو</th><th className="p-3 text-right">المسار</th><th className="p-3 text-right">المجال</th><th className="p-3 text-right">الهدف</th><th className="p-3 text-right">رسالة إنجاز</th></tr>
                         </thead>
                         <tbody className="divide-y divide-[#c9a84c]/10">
                             {(members.data as Member[] ?? []).map((m) => (
@@ -62,6 +72,12 @@ export default async function AdminPassportPage() {
                                     <td className="p-3">{PATH_LABEL[m.path as CohortPath]}{m.unit_id ? `: ${unitName(m.unit_id)}` : ''}</td>
                                     <td className="p-3 text-[#e3d9b8]">{m.field || '—'}</td>
                                     <td className="p-3 text-[#e3d9b8]">{m.goal || '—'}</td>
+                                    <td className="p-3">
+                                        <form action={sendLetterNow}>
+                                            <input type="hidden" name="profile_id" value={m.profile_id} />
+                                            <button className="rounded-full px-3 py-1 text-xs font-bold border border-[#c9a84c] text-[#c9a84c] hover:bg-[#c9a84c] hover:text-[#0a0f1e]">أرسل الآن</button>
+                                        </form>
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>

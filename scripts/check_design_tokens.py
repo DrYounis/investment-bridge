@@ -30,6 +30,10 @@ COVERED = [
     "app/components/marfa/PrintButton.tsx",
     "app/components/marfa/UnitRegisterCard.tsx",
     "app/components/marfa/MeetingScheduleGate.tsx",
+    "app/components/marfa/ProgressLetter.tsx",
+    "app/meetings/passport/letter/page.tsx",
+    "lib/progress/notify.ts",
+    "app/api/progress/unsubscribe/route.ts",
 ]
 ALLOWED_HEX = {v.lower() for v in TOKENS["color"].values()}
 ALLOWED_FONTS = {TOKENS["font"]["family"].lower()}

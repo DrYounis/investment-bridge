@@ -191,7 +191,7 @@ export default function MarfaPassport({
                             {cohortReady && (
                                 <details open={openUnit === unit.id} className="mt-4 rounded-2xl bg-[#faf8f2] border border-[#c9a84c]/20 p-4">
                                     <summary className="cursor-pointer text-sm font-bold text-[#0a0f1e]">
-                                        ورقة القرار {note ? '· سُلِّمت ✓' : '· لم تُسلَّم بعد'}
+                                        ورقة القرار {note ? '· سُلِّمت ✓' : pr.legacy ? '· اختيارية — اكتملت الوحدة بحضور الموسم الأول' : '· لم تُسلَّم بعد'}
                                     </summary>
                                     <form action={saveDecisionNote} className="mt-3 space-y-3">
                                         <input type="hidden" name="unit_id" value={unit.id} />

@@ -12,7 +12,8 @@ const SOURCE_LABEL: Record<AcademicModuleSourceType, string> = {
     'public-record': 'وقائع منشورة',
 };
 
-export default function AcademicModulesSection({ filter = null }: { filter?: ProgramFilter }) {
+export default function AcademicModulesSection({ filter = null, unlocked = 'all' }: { filter?: ProgramFilter; unlocked?: number[] | 'all' }) {
+    const open = (mod: string) => unlocked === 'all' || unlocked.includes(MODULE_PROGRAM[mod]?.unit);
     if (PUBLISHED_ACADEMIC_MODULES.length === 0) return null;
 
     // Group by subject, keeping the order of ACADEMIC_MODULES (already sorted by module id).
@@ -67,6 +68,14 @@ export default function AcademicModulesSection({ filter = null }: { filter?: Pro
                                 <p className="text-sm text-[#64748b] leading-relaxed">
                                     <span className="font-bold text-[#0a0f1e]">نقطة القرار: </span>{m.decisionPoint}
                                 </p>
+                                {!open(m.module) ? (
+                                    <a
+                                        href={`/meetings?unit=${MODULE_PROGRAM[m.module]?.unit ?? ''}#subscribe`}
+                                        className="inline-flex items-center gap-1 px-3 py-2 bg-[#faf8f2] border border-[#c9a84c]/30 rounded-lg text-[#8a6d1f] text-sm font-bold hover:bg-[#c9a84c]/10 transition-colors"
+                                    >
+                                        🔒 سجّل في الوحدة
+                                    </a>
+                                ) : (
                                 <div className="flex gap-3 pt-1">
                                     <a
                                         href={m.arPdf}
@@ -87,6 +96,7 @@ export default function AcademicModulesSection({ filter = null }: { filter?: Pro
                                         </a>
                                     )}
                                 </div>
+                                )}
                             </div>
                         ))}
                     </div>

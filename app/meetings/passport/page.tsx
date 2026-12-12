@@ -7,7 +7,7 @@ import { CURRENT_COHORT, type CohortPath } from '@/app/components/marfa/cohortCo
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'جواز مرفأ | مرفأ' };
 
-type Search = { unit?: string; joined?: string; saved?: string; error?: string };
+type Search = { unit?: string; joined?: string; paid?: string; saved?: string; error?: string };
 
 export default async function PassportPage({ searchParams }: { searchParams: Promise<Search> }) {
     const sp = await searchParams;
@@ -37,7 +37,7 @@ export default async function PassportPage({ searchParams }: { searchParams: Pro
     const noteMap: Record<number, PassportNote> = {};
     for (const n of notes.data ?? []) noteMap[n.unit_id] = { body: n.body, comment: n.presenter_comment };
 
-    const flash = sp.joined ? 'joined' : sp.saved ? 'saved' : sp.error === 'length' || sp.error === 'save' ? sp.error : null;
+    const flash = sp.paid ? 'paid' : sp.joined ? 'joined' : sp.saved ? 'saved' : sp.error === 'length' || sp.error === 'save' ? sp.error : null;
 
     return (
         <div className="min-h-screen bg-[#faf8f2]" dir="rtl">

@@ -2,11 +2,18 @@ import MeetingScheduleGate from '../components/marfa/MeetingScheduleGate';
 import InvestorMeetingForm from '../components/marfa/InvestorMeetingForm';
 import AdvisorProfile from '../components/marfa/AdvisorProfile';
 import RegistrationBanner from '../components/marfa/RegistrationBanner';
-import MeetingSubscribeCard from '../components/marfa/MeetingSubscribeCard';
+import UnitRegisterCard from '../components/marfa/UnitRegisterCard';
+import { createClient } from '@/lib/supabase/server';
+import { getMeetingAccess } from '@/lib/payments/meetingAccess';
 
 export const dynamic = 'force-dynamic';
 
-export default async function MeetingsPage() {
+export default async function MeetingsPage({ searchParams }: { searchParams: Promise<{ unit?: string }> }) {
+    const sp = await searchParams;
+    const preselect = Number(sp.unit) >= 1 && Number(sp.unit) <= 10 ? Number(sp.unit) : null;
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    const access = user ? await getMeetingAccess(user.id, user.email) : { full: false, units: [] as number[] };
     return (
         <div className="min-h-screen bg-[#faf8f2] relative overflow-hidden" dir="rtl">
 
@@ -29,9 +36,9 @@ export default async function MeetingsPage() {
                     </p>
                 </div>
 
-                <MeetingSubscribeCard />
+                <UnitRegisterCard owned={access.units} full={access.full} signedIn={!!user} preselect={preselect} />
 
-                <MeetingScheduleGate />
+                <MeetingScheduleGate full={access.full} units={access.units} />
 
                 {/* Registration CTA */}
                 <div className="max-w-md mx-auto my-16">

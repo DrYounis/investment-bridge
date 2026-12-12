@@ -7,6 +7,8 @@ import { createServiceClient } from '@/lib/supabase/service';
 import crypto from 'crypto';
 import { getTier } from '@/lib/contributionTiers';
 import { Resend } from 'resend';
+import { fetchPaymobTransaction, fulfillUnitPurchase } from '@/lib/payments/paymob';
+import { CONTRIBUTION_FLOOR } from '@/lib/contributionTiers';
 
 const MEETING_PRODUCT_ID = 'f0848f83-ad00-4528-9936-b2a19f5e3ba2';
 
@@ -91,6 +93,12 @@ export async function POST(request: Request) {
   const user_id = extras.user_id as string | undefined;
   const product_id = extras.product_id as string | undefined;
 
+  // Unit purchases: matched to the server-side payment intent (amount + owner), using Paymob's own copy.
+  if (extras.kind === 'units' || extras.reference) {
+    const result = await fulfillUnitPurchase(await fetchPaymobTransaction(transaction.id));
+    return NextResponse.json({ received: true, units: result });
+  }
+
   if (!user_id) {
     console.error('[Paymob Webhook] Cannot identify user');
     return NextResponse.json({ error: 'Cannot identify user' }, { status: 422 });
@@ -98,6 +106,24 @@ export async function POST(request: Request) {
 
   try {
     const supabaseAdmin = createServiceClient();
+
+    // Idempotent: the success page may have fulfilled this transaction already.
+    const { data: seen } = await supabaseAdmin
+      .from('transactions').select('id').eq('provider_transaction_id', String(transaction.id)).limit(1);
+    if (seen?.length) return NextResponse.json({ received: true, already: true });
+
+    // The paid amount must match the product's price (meeting product: at least the floor).
+    if (product_id) {
+      const { data: priced } = await supabaseAdmin.from('products').select('price').eq('id', product_id).maybeSingle();
+      const paid = Number(transaction.amount_cents);
+      const ok = product_id === MEETING_PRODUCT_ID
+        ? paid >= CONTRIBUTION_FLOOR * 100
+        : !!priced && paid === Math.round(Number(priced.price) * 100);
+      if (!ok) {
+        console.error('[Paymob Webhook] Amount does not match product price', { product_id, paid });
+        return NextResponse.json({ received: true, fulfilled: false });
+      }
+    }
 
     let subscriptionTier: 'free' | 'pro' | 'enterprise' = 'pro';
     let intervalMonths = 1;

@@ -22,11 +22,12 @@ interface MarfaPassportProps {
     cohortReady?: boolean;
     /** Unit whose note form should open (after a save or an error). */
     openUnit?: number | null;
-    flash?: 'joined' | 'saved' | 'length' | 'save' | null;
+    flash?: 'joined' | 'paid' | 'saved' | 'length' | 'save' | null;
 }
 
 const FLASH: Record<string, string> = {
     joined: 'تم انضمامك إلى الدفعة. هذا جوازك.',
+    paid: 'تم الدفع وفُتحت وحداتك. لقاءاتها وملفاتها متاحة في جدول اللقاءات.',
     saved: 'حُفظت ورقة القرار.',
     length: `ورقة القرار بين ${NOTE_MIN} و${NOTE_MAX} حرف.`,
     save: 'لم نتمكن من الحفظ. حاول مرة أخرى.',

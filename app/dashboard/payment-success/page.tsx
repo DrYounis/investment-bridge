@@ -30,9 +30,10 @@ function PaymentSuccessContent() {
         });
 
         if (res.ok) {
+          const done = await res.json().catch(() => ({}));
           localStorage.removeItem('paymob_product_id');
           setStatus('success');
-          setTimeout(() => router.push('/dashboard/hub'), 2000);
+          setTimeout(() => router.push(done.kind === 'units' ? '/meetings/passport?paid=1' : '/dashboard/hub'), 2000);
         } else {
           const err = await res.json();
           if (err.error?.includes('already')) {

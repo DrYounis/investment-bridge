@@ -28,6 +28,8 @@ COVERED = [
     "app/admin/(protected)/passport/page.tsx",
     "app/meetings/passport/notice/page.tsx",
     "app/components/marfa/PrintButton.tsx",
+    "app/components/marfa/UnitRegisterCard.tsx",
+    "app/components/marfa/MeetingScheduleGate.tsx",
 ]
 ALLOWED_HEX = {v.lower() for v in TOKENS["color"].values()}
 ALLOWED_FONTS = {TOKENS["font"]["family"].lower()}

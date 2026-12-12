@@ -5,6 +5,9 @@ import { SCHEDULE_DATA, formatDate, getFridayDates, TOTAL_MEETINGS } from '@/app
 import MajlisRoom from '@/app/components/marfa/MajlisRoom';
 import MajlisQuiz from '@/app/components/marfa/MajlisQuiz';
 import AdvisorProfile from '@/app/components/marfa/AdvisorProfile';
+import Link from 'next/link';
+import { getMeetingAccess } from '@/lib/payments/meetingAccess';
+import { MEETING_PROGRAM, unitName } from '@/app/components/marfa/programData';
 
 export default async function MajlisPage({ params }: { params: Promise<{ meetingNumber: string }> }) {
   const { meetingNumber: nStr } = await params;
@@ -19,6 +22,20 @@ export default async function MajlisPage({ params }: { params: Promise<{ meeting
   }
 
   const isAdvisor = isSuperAdminEmail(user.email);
+  const unit = MEETING_PROGRAM[n]?.unit;
+  const access = await getMeetingAccess(user.id, user.email);
+  if (!access.full && !(unit && access.units.includes(unit))) {
+    return (
+      <div className="min-h-screen bg-[#faf8f2]" dir="rtl">
+        <main className="max-w-xl mx-auto pt-32 pb-16 px-4 text-center space-y-4">
+          <div className="text-4xl">🔒</div>
+          <h1 className="text-2xl font-black text-[#0a0f1e]">هذا المجلس لأعضاء {unit ? `وحدة «${unitName(unit)}»` : 'الوحدة'}</h1>
+          <p className="text-[#64748b]">سجّل في الوحدة لتحضر لقاءاتها وتفتح ملفاتها.</p>
+          <Link href={unit ? `/meetings?unit=${unit}#subscribe` : '/meetings#subscribe'} className="inline-block rounded-2xl px-6 py-3 font-bold bg-[#c9a84c] text-[#0a0f1e]">سجّل في الوحدة</Link>
+        </main>
+      </div>
+    );
+  }
   const meeting = SCHEDULE_DATA[n - 1];
   const fridayDate = getFridayDates()[n - 1];
   const displayName = user.user_metadata?.full_name || user.email?.split('@')[0] || 'مستخدم';

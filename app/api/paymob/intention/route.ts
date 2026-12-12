@@ -4,6 +4,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { CONTRIBUTION_FLOOR } from '@/lib/contributionTiers';
+import { createServiceClient } from '@/lib/supabase/service';
+import { cleanUnits, quoteUnits } from '@/lib/payments/unitPricing';
+import { randomUUID } from 'crypto';
 
 const MEETING_PRODUCT_ID = 'f0848f83-ad00-4528-9936-b2a19f5e3ba2';
 
@@ -17,18 +20,59 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { productId, price, name, applePay } = body;
+    const { productId, price, applePay } = body;
+    const db = createServiceClient();
 
-    if (!price || !productId) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+    // Prices are always decided here, never taken from the browser.
+    let amountInHalalas: number;
+    let itemName: string;
+    let itemDescription: string;
+    let reference: string | null = null;
+    let unitRow: { units: number[]; base_sar: number; vat_sar: number } | null = null;
+
+    if (body.kind === 'units') {
+      const requested = cleanUnits(body.units);
+      if (!requested.length) {
+        return NextResponse.json({ error: 'اختر وحدة واحدة على الأقل' }, { status: 400 });
+      }
+      const { data: owned, error: ownedError } = await db.from('unit_enrollments').select('unit_id').eq('profile_id', user.id);
+      if (ownedError) {
+        return NextResponse.json({ error: 'التسجيل في الوحدات غير متاح بعد' }, { status: 503 });
+      }
+      const have = new Set((owned ?? []).map((r) => Number(r.unit_id)));
+      const units = requested.filter((u) => !have.has(u));
+      if (!units.length) {
+        return NextResponse.json({ error: 'أنت مسجّل في هذه الوحدات مسبقاً' }, { status: 409 });
+      }
+      const quote = quoteUnits(units);
+      amountInHalalas = quote.totalHalalas;
+      itemName = quote.capped ? 'Marfa — full path' : `Marfa — ${units.length} unit(s)`;
+      itemDescription = `Units ${units.join(', ')} (incl. 15% VAT)`;
+      reference = randomUUID();
+      unitRow = { units, base_sar: quote.baseSar, vat_sar: quote.vatSar };
+    } else {
+      if (!productId) {
+        return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
+      }
+      const { data: product } = await db.from('products').select('name, price').eq('id', productId).maybeSingle();
+      if (!product) {
+        return NextResponse.json({ error: 'Unknown product' }, { status: 400 });
+      }
+      let sar = Number(product.price);
+      // Meeting product: member-chosen amount, with a server-side floor.
+      if (productId === MEETING_PRODUCT_ID) {
+        sar = Number(price);
+        if (!Number.isFinite(sar) || sar < CONTRIBUTION_FLOOR) {
+          return NextResponse.json({ error: `الحد الأدنى للاشتراك ${CONTRIBUTION_FLOOR} ريال` }, { status: 400 });
+        }
+      }
+      if (!Number.isFinite(sar) || sar <= 0) {
+        return NextResponse.json({ error: 'Invalid product price' }, { status: 400 });
+      }
+      amountInHalalas = Math.round(sar * 100);
+      itemName = product.name || 'Subscription';
+      itemDescription = `Subscription for product: ${productId}`;
     }
-
-    // Server-side price floor for meeting product
-    if (productId === MEETING_PRODUCT_ID && price < CONTRIBUTION_FLOOR) {
-      return NextResponse.json({ error: `الحد الأدنى للاشتراك ${CONTRIBUTION_FLOOR} ريال` }, { status: 400 });
-    }
-
-    const amountInHalalas = Math.round(price * 100);
 
     const integrationId = applePay
       ? parseInt(process.env.PAYMOB_APPLE_PAY_INTEGRATION_ID || '0', 10)
@@ -43,21 +87,21 @@ export async function POST(request: Request) {
       currency: 'SAR',
       payment_methods: [integrationId],
       items: [{
-        name: name || 'Subscription',
+        name: itemName,
         amount: amountInHalalas,
-        description: `Subscription for product: ${productId}`,
+        description: itemDescription,
         quantity: 1,
       }],
+      ...(reference ? { special_reference: reference } : {}),
       billing_data: {
         first_name: user.user_metadata?.full_name?.split(' ')[0] || 'Customer',
         last_name: user.user_metadata?.full_name?.split(' ').slice(1).join(' ') || 'User',
         phone_number: user.phone || '+966500000000',
         email: user.email || 'customer@example.com',
       },
-      extras: {
-        user_id: user.id,
-        product_id: productId,
-      },
+      extras: reference
+        ? { user_id: user.id, kind: 'units', reference }
+        : { user_id: user.id, product_id: productId },
       redirection_url: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard/payment-success`,
       notification_url: `${process.env.NEXT_PUBLIC_APP_URL}/api/paymob/webhook`,
     };
@@ -85,6 +129,24 @@ export async function POST(request: Request) {
     if (!response.ok) {
       console.error('[Paymob] Intention API Error:', paymobData);
       return NextResponse.json({ error: 'Failed to create payment intention', details: paymobData }, { status: response.status });
+    }
+
+    if (reference && unitRow) {
+      const { error: intentError } = await db.from('payment_intents').insert({
+        reference,
+        profile_id: user.id,
+        kind: 'units',
+        units: unitRow.units,
+        base_sar: unitRow.base_sar,
+        vat_sar: unitRow.vat_sar,
+        amount_halalas: amountInHalalas,
+        paymob_intention_id: paymobData.id ? String(paymobData.id) : null,
+        paymob_order_id: paymobData.intention_order_id ? String(paymobData.intention_order_id) : null,
+      });
+      if (intentError) {
+        console.error('[Paymob] Could not record payment intent:', intentError);
+        return NextResponse.json({ error: 'تعذّر بدء الدفع، حاول مرة أخرى' }, { status: 500 });
+      }
     }
 
     return NextResponse.json({

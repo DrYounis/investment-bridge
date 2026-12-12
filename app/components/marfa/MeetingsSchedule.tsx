@@ -28,12 +28,25 @@ const METHOD_STEPS = [
     }
 ];
 
-export default function MeetingsSchedule() {
+function LockedUnit({ unit, block = false }: { unit?: number; block?: boolean }) {
+    return (
+        <a
+            href={unit ? `/meetings?unit=${unit}#subscribe` : '/meetings#subscribe'}
+            className={`${block ? 'flex-1 flex justify-center px-3 py-3 rounded-xl' : 'inline-flex px-3 py-2 rounded-lg'} items-center gap-1 bg-[#faf8f2] border border-[#c9a84c]/30 text-[#8a6d1f] text-sm font-bold hover:bg-[#c9a84c]/10 transition-colors`}
+        >
+            🔒 سجّل في الوحدة
+        </a>
+    );
+}
+
+export default function MeetingsSchedule({ unlocked = 'all' }: { unlocked?: number[] | 'all' }) {
     const scheduleDates = useMemo(() => getFridayDates(), []);
     const thisFridayIdx = useMemo(() => getThisFridayIndex(), []);
     const [view, setView] = useState<ProgramView>('unit');
     const [filter, setFilter] = useState<ProgramFilter>(null);
     const dimmed = (idx: number) => isFilteredOut(MEETING_PROGRAM[idx + 1], filter);
+    const open = (idx: number) => unlocked === 'all' || unlocked.includes(MEETING_PROGRAM[idx + 1]?.unit);
+    const unitOf = (idx: number) => MEETING_PROGRAM[idx + 1]?.unit;
 
     return (
         <div className="space-y-12">
@@ -108,7 +121,7 @@ export default function MeetingsSchedule() {
                                     <td className="p-4 text-[#c9a84c] font-bold">{row.topic}</td>
                                     <td className="p-4 font-semibold text-[#0a0f1e]">
                                         {row.case}
-                                        {STUDENT_SHEETS[idx + 1] && idx <= thisFridayIdx && (
+                                        {STUDENT_SHEETS[idx + 1] && idx <= thisFridayIdx && open(idx) && (
                                             <a
                                                 href={STUDENT_SHEETS[idx + 1]}
                                                 target="_blank"
@@ -121,7 +134,7 @@ export default function MeetingsSchedule() {
                                     </td>
                                     <td className="p-4 text-sm text-[#64748b] leading-relaxed">{row.challenge}</td>
                                     <td className="p-4">
-                                        {idx <= thisFridayIdx ? (
+                                        {!open(idx) ? <LockedUnit unit={unitOf(idx)} /> : idx <= thisFridayIdx ? (
                                             <a
                                                 href={row.pdf}
                                                 target="_blank"
@@ -137,7 +150,7 @@ export default function MeetingsSchedule() {
                                         )}
                                     </td>
                                     <td className="p-4">
-                                        {idx <= thisFridayIdx ? (
+                                        {!open(idx) ? <LockedUnit unit={unitOf(idx)} /> : idx <= thisFridayIdx ? (
                                             <a
                                                 href={row.arPdf}
                                                 target="_blank"
@@ -153,12 +166,14 @@ export default function MeetingsSchedule() {
                                         )}
                                     </td>
                                     <td className="p-4">
+                                        {!open(idx) ? <LockedUnit unit={unitOf(idx)} /> : (
                                         <Link
                                             href={`/meetings/majlis/${idx + 1}`}
                                             className="inline-flex items-center gap-1 px-3 py-2 bg-[#c9a84c]/10 border border-[#c9a84c]/30 rounded-lg text-[#c9a84c] text-sm font-bold hover:bg-[#c9a84c]/20 transition-colors"
                                         >
                                             🏛️ المجلس الاستشاري
                                         </Link>
+                                        )}
                                     </td>
                                     <td className="p-4">
                                         <Link
@@ -198,7 +213,7 @@ export default function MeetingsSchedule() {
                                 <h4 className="font-bold text-[#0a0f1e] mt-1 leading-snug">{row.case}</h4>
                             </div>
                             <p className="text-sm text-[#64748b] leading-relaxed">{row.challenge}</p>
-                            {STUDENT_SHEETS[idx + 1] && idx <= thisFridayIdx && (
+                            {STUDENT_SHEETS[idx + 1] && idx <= thisFridayIdx && open(idx) && (
                                 <a
                                     href={STUDENT_SHEETS[idx + 1]}
                                     target="_blank"
@@ -208,7 +223,9 @@ export default function MeetingsSchedule() {
                                     📝 ورقة المشارك
                                 </a>
                             )}
-                            {idx <= thisFridayIdx ? (
+                            {!open(idx) ? (
+                                <div className="flex pt-1"><LockedUnit unit={unitOf(idx)} block /></div>
+                            ) : idx <= thisFridayIdx ? (
                                 <div className="flex gap-3 pt-1">
                                     <a
                                         href={row.pdf}
@@ -250,7 +267,7 @@ export default function MeetingsSchedule() {
                     ))}
                 </div>
             </Card>
-            <AcademicModulesSection filter={filter} />
+            <AcademicModulesSection filter={filter} unlocked={unlocked} />
             <EducationalDisclaimer />
         </div>
     );

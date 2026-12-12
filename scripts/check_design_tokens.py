@@ -20,6 +20,8 @@ COVERED = [
     "app/components/marfa/programData.ts",
     "scripts/generate_session_docs.py",
     "scripts/build_program_ts.py",
+    "app/components/marfa/MarfaPassport.tsx",
+    "app/meetings/passport/page.tsx",
 ]
 ALLOWED_HEX = {v.lower() for v in TOKENS["color"].values()}
 ALLOWED_FONTS = {TOKENS["font"]["family"].lower()}

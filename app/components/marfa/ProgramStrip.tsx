@@ -54,9 +54,18 @@ export default function ProgramStrip({ view, onViewChange, filter, onFilter }: P
                 <p className="text-sm text-[#e3d9b8] leading-relaxed max-w-2xl mx-auto">
                     {COLLEGE.descriptionAr}
                 </p>
+                <p className="text-xs text-[#e3d9b8]/70">
+                    مجتمع تعلّم جماعي، وليس جهة تعليمية معتمدة. لا درجات علمية ولا شهادات رسمية.
+                </p>
             </div>
 
-            <div className="flex justify-center">
+            <div className="flex flex-wrap justify-center items-center gap-3">
+                <a
+                    href="/meetings/passport"
+                    className="px-4 py-1.5 rounded-full text-sm font-bold border border-[#c9a84c] text-[#c9a84c] hover:bg-[#c9a84c] hover:text-[#0a0f1e] transition-colors"
+                >
+                    جوازي في مرفأ ←
+                </a>
                 <div role="tablist" aria-label="طريقة العرض" className="inline-flex gap-1 rounded-full border border-[#c9a84c]/40 p-1">
                     {tab('unit', 'الوحدات')}
                     {tab('semester', 'المسار المقترح (الفصول)')}
@@ -87,7 +96,7 @@ export default function ProgramStrip({ view, onViewChange, filter, onFilter }: P
                             </span>
                             <span className={`block text-xs mt-2 ${active ? 'text-[#0a0f1e]' : 'text-[#e3d9b8]/70'}`}>
                                 {t.lives} لقاءات · {t.modules} موديولات
-                                {view === 'unit' && ' · شهادة وحدة'}
+                                {view === 'unit' && ' · إفادة إتمام'}
                             </span>
                         </button>
                     );
@@ -105,7 +114,7 @@ export default function ProgramStrip({ view, onViewChange, filter, onFilter }: P
 
             <p className="text-xs text-[#e3d9b8]/70 text-center">
                 {view === 'unit'
-                    ? 'كل وحدة قائمة بذاتها ويمكن إتمامها وحدها. الماجستير الكامل = الوحدات العشر + المجلس الختامي. اضغط على وحدة لتمييز حالاتها.'
+                    ? 'كل وحدة قائمة بذاتها ويمكن إتمامها وحدها. المسار الكامل = الوحدات العشر + المجلس الختامي. اضغط على وحدة لتمييز حالاتها.'
                     : 'الفصول ترتيب مقترح يمر على الوحدات كلها. اضغط على فصل لتمييز حلقاته. اللقاءات الحالية تستمر بمواعيدها.'}
             </p>
         </section>

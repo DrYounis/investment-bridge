@@ -3,6 +3,7 @@
 export interface ProgramSemester { id: number; nameAr: string; questionAr: string; lives: number; modules: number; }
 export interface ProgramUnit { id: number; nameAr: string; questionAr: string; lives: number; modules: number; }
 export interface ProgramPlace { code: string; semester: number; unit: number; }
+export interface ProgramEpisode { code: string; unit: number; semester: number; type: 'live' | 'module'; ref: string; titleAr: string; }
 
 export const PROGRAM = { nameAr: "بيت الحكمة — مرفأ", goalAr: "أن يقرأ المتخرج الشركة، ويحكم على قرارها، ويدافع عن قراره الاستثماري أمام مجلس.", capstoneAr: "المجلس الختامي" } as const;
 
@@ -87,6 +88,61 @@ export const MODULE_PROGRAM: Record<string, ProgramPlace> = {
   "6.3": { code: "4.10", semester: 4, unit: 8 },
   "6.4": { code: "4.12", semester: 4, unit: 8 },
 };
+
+/** Every episode in programme order (live = ref is the meeting number; module = ref is the module id). */
+export const PROGRAM_EPISODES: ProgramEpisode[] = [
+  { code: "1.1", unit: 1, semester: 1, type: "module", ref: "9.1", titleAr: "الفرع الثاني: نقطة التعادل وحدودها" },
+  { code: "1.2", unit: 6, semester: 1, type: "live", ref: "3", titleAr: "WeWork: النمو مقابل الربحية" },
+  { code: "1.3", unit: 1, semester: 1, type: "live", ref: "8", titleAr: "نايس ون: تآكل الهوامش" },
+  { code: "1.4", unit: 1, semester: 1, type: "module", ref: "9.3", titleAr: "ذمم شركات التأمين والخسائر الائتمانية المتوقعة" },
+  { code: "1.5", unit: 1, semester: 1, type: "live", ref: "12", titleAr: "التعاونية: سرّ العائم" },
+  { code: "1.6", unit: 2, semester: 1, type: "module", ref: "11.2", titleAr: "رسم العمالة الوافدة: تكلفة ثابتة للرأس" },
+  { code: "1.7", unit: 2, semester: 1, type: "module", ref: "11.3", titleAr: "من يدفع الضريبة؟ ضريبة القيمة المضافة 15%" },
+  { code: "1.8", unit: 2, semester: 1, type: "module", ref: "8.1", titleAr: "زيلو أوفرز: نموذج توقع كبر أسرع من قياس خطئه" },
+  { code: "1.9", unit: 2, semester: 1, type: "module", ref: "8.3", titleAr: "مؤشر جوجل للإنفلونزا: حين تخطئ البيانات الضخمة" },
+  { code: "2.1", unit: 3, semester: 2, type: "module", ref: "1.1", titleAr: "من الفكرة إلى التحقق" },
+  { code: "2.2", unit: 3, semester: 2, type: "live", ref: "1", titleAr: "Airbnb في البدايات" },
+  { code: "2.3", unit: 3, semester: 2, type: "module", ref: "1.2", titleAr: "تصميم نموذج العمل" },
+  { code: "2.4", unit: 3, semester: 2, type: "live", ref: "17", titleAr: "Quibi: الفشل الذريع" },
+  { code: "2.5", unit: 4, semester: 2, type: "live", ref: "4", titleAr: "Liquid Death: تسويق المياه" },
+  { code: "2.6", unit: 4, semester: 2, type: "module", ref: "4.3", titleAr: "تسلا 2023: حرب الأسعار والهامش" },
+  { code: "2.7", unit: 4, semester: 2, type: "live", ref: "26", titleAr: "Ferrari: استراتيجية الندرة" },
+  { code: "2.8", unit: 4, semester: 2, type: "module", ref: "4.2", titleAr: "بارنز: نكثّف في الداخل أم نخرج أولاً؟" },
+  { code: "2.9", unit: 5, semester: 2, type: "live", ref: "18", titleAr: "جاهز: الربحية في نموذج التوصيل" },
+  { code: "2.10", unit: 5, semester: 2, type: "live", ref: "5", titleAr: "Amazon Logistics" },
+  { code: "2.11", unit: 5, semester: 2, type: "module", ref: "5.2", titleAr: "سلسلة إمداد رشيقة وحلقة واحدة مخفية" },
+  { code: "2.12", unit: 5, semester: 2, type: "module", ref: "5.3", titleAr: "بوينغ 737 ماكس: السرعة مقابل الجودة" },
+  { code: "2.13", unit: 5, semester: 2, type: "live", ref: "21", titleAr: "المراعي: التكامل الرأسي" },
+  { code: "3.1", unit: 6, semester: 3, type: "module", ref: "1.3", titleAr: "تابي: تسعير الجولة القادمة" },
+  { code: "3.2", unit: 6, semester: 3, type: "module", ref: "1.4", titleAr: "أوبر وكريم 2019: نبيع الآن أم نواصل الجمع؟" },
+  { code: "3.3", unit: 6, semester: 3, type: "live", ref: "10", titleAr: "عِلم: صفقة ثقة" },
+  { code: "3.4", unit: 6, semester: 3, type: "module", ref: "3.3", titleAr: "تسعير الاكتتاب الأكبر في التاريخ" },
+  { code: "3.5", unit: 6, semester: 3, type: "module", ref: "2.1", titleAr: "فلاي ناس: اكتتاب بـ 100 ضعف طلب" },
+  { code: "3.6", unit: 6, semester: 3, type: "live", ref: "20", titleAr: "أكوا: التمويل المشروعي" },
+  { code: "3.7", unit: 6, semester: 3, type: "module", ref: "3.4", titleAr: "مقاول ينتظر أن يُدفع له" },
+  { code: "3.8", unit: 7, semester: 3, type: "module", ref: "2.2", titleAr: "الإسمنت السعودي: سوق ثابتة وحصص تتحرك" },
+  { code: "3.9", unit: 7, semester: 3, type: "live", ref: "9", titleAr: "Netflix: الابتكار" },
+  { code: "3.10", unit: 7, semester: 3, type: "live", ref: "23", titleAr: "Nvidia: إعادة التموضع الاستراتيجي" },
+  { code: "3.11", unit: 7, semester: 3, type: "live", ref: "22", titleAr: "مجموعة STC: التحول الرقمي" },
+  { code: "3.12", unit: 7, semester: 3, type: "live", ref: "19", titleAr: "رسن: التقنية المالية" },
+  { code: "3.13", unit: 7, semester: 3, type: "live", ref: "14", titleAr: "IKEA: التوسع الدولي" },
+  { code: "3.14", unit: 7, semester: 3, type: "live", ref: "25", titleAr: "Nubank: التوسع في الأسواق الناشئة" },
+  { code: "4.1", unit: 8, semester: 4, type: "live", ref: "2", titleAr: "Zappos: ثقافة خدمة العملاء" },
+  { code: "4.2", unit: 8, semester: 4, type: "live", ref: "11", titleAr: "Google Project Aristotle" },
+  { code: "4.3", unit: 9, semester: 4, type: "live", ref: "6", titleAr: "Shark Tank: التفاوض" },
+  { code: "4.4", unit: 9, semester: 4, type: "module", ref: "7.2", titleAr: "أبل وكوالكوم 2019: التفاوض وقت المحاكمة" },
+  { code: "4.5", unit: 9, semester: 4, type: "module", ref: "7.1", titleAr: "أوبك+ أبريل 2020: من يملك نقطة الأساس يملك الصفقة" },
+  { code: "4.6", unit: 10, semester: 4, type: "live", ref: "7", titleAr: "السعودي الألماني: حوكمة الشركات" },
+  { code: "4.7", unit: 10, semester: 4, type: "module", ref: "10.1", titleAr: "إكسون وإنجن رقم 1: حين يربح صاحب 0.02% ثلاثة مقاعد" },
+  { code: "4.8", unit: 10, semester: 4, type: "module", ref: "10.2", titleAr: "ويلز فارغو: حين تصبح أهداف المبيعات هي المشكلة" },
+  { code: "4.9", unit: 10, semester: 4, type: "live", ref: "13", titleAr: "Theranos: الاحتيال" },
+  { code: "4.10", unit: 8, semester: 4, type: "module", ref: "6.3", titleAr: "أوبر 2017: ثلاثة أشهر وأزمة تتراكم" },
+  { code: "4.11", unit: 10, semester: 4, type: "live", ref: "15", titleAr: "Johnson & Johnson: أزمة تايلينول" },
+  { code: "4.12", unit: 8, semester: 4, type: "module", ref: "6.4", titleAr: "ديزني: خلافة تراجع عنها مجلس الإدارة" },
+  { code: "4.13", unit: 8, semester: 4, type: "live", ref: "27", titleAr: "Starbucks: القيادة التعافيية" },
+  { code: "4.14", unit: 8, semester: 4, type: "live", ref: "24", titleAr: "LEGO: الإنقاذ من الإفلاس" },
+  { code: "4.15", unit: 10, semester: 4, type: "live", ref: "16", titleAr: "Patagonia: الاستدامة والمسؤولية" },
+];
 
 /** Live meeting number → public participant sheet (only meetings that have one). */
 export const STUDENT_SHEETS: Record<number, string> = {

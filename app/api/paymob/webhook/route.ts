@@ -4,36 +4,11 @@
 
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase/service';
-import crypto from 'crypto';
-import { getTier } from '@/lib/contributionTiers';
+import { CONTRIBUTION_FLOOR, getTier } from '@/lib/contributionTiers';
 import { Resend } from 'resend';
-import { fetchPaymobTransaction, fulfillUnitPurchase } from '@/lib/payments/paymob';
-import { CONTRIBUTION_FLOOR } from '@/lib/contributionTiers';
+import { extrasOf, fetchPaymobTransaction, fulfillUnitPurchase, isPaid, verifyPaymobHmac, type PaymobTransaction } from '@/lib/payments/paymob';
 
 const MEETING_PRODUCT_ID = 'f0848f83-ad00-4528-9936-b2a19f5e3ba2';
-
-function verifyHmac(payload: Record<string, unknown>, hmacSecret: string): boolean {
-  try {
-    const order = payload.order as Record<string, unknown> | undefined;
-    const sourceData = payload.source_data as Record<string, unknown> | undefined;
-    const hmacFields = [
-      payload.amount_cents, payload.created_at, payload.currency,
-      payload.error_occured, payload.has_parent_transaction, payload.id,
-      payload.integration_id, payload.is_3d_secure, payload.is_auth,
-      payload.is_capture, payload.is_refunded, payload.is_standalone_payment,
-      payload.is_voided, order?.id, payload.owner, payload.pending,
-      sourceData?.pan, sourceData?.sub_type,
-      sourceData?.type, payload.success,
-    ];
-    const concatenated = hmacFields.map(v => (v !== undefined && v !== null ? String(v) : '')).join('');
-    const computed = crypto.createHmac('sha512', hmacSecret).update(concatenated).digest('hex');
-    const received = payload.hmac as string | undefined;
-    if (!received) return false;
-    return crypto.timingSafeEqual(Buffer.from(computed, 'hex'), Buffer.from(received, 'hex'));
-  } catch {
-    return false;
-  }
-}
 
 function mapTierLevel(tierLevel: string): 'free' | 'pro' | 'enterprise' {
   if (tierLevel === 'enterprise') return 'enterprise';
@@ -41,62 +16,49 @@ function mapTierLevel(tierLevel: string): 'free' | 'pro' | 'enterprise' {
   return 'free';
 }
 
-async function verifyTransactionWithPaymob(transactionId: unknown, amountCents: unknown, secretKey: string | undefined): Promise<boolean> {
-  if (!transactionId || !secretKey) return false;
-  const baseUrl = secretKey.startsWith('sau_') ? 'https://ksa.paymob.com' : 'https://accept.paymob.com';
-  try {
-    const res = await fetch(`${baseUrl}/api/acceptance/transactions/${transactionId}`, {
-      headers: { 'Authorization': `Token ${secretKey}` },
-    });
-    if (!res.ok) return false;
-    const tx = (await res.json()) as { success?: boolean; pending?: boolean; amount_cents?: number };
-    const amountMatches = amountCents === undefined || amountCents === null || Number(tx.amount_cents) === Number(amountCents);
-    return tx.success === true && !tx.pending && amountMatches;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
-  const hmacSecret = process.env.PAYMOB_HMAC;
-  const paymobSecretKey = process.env.PAYMOB_SECRET_KEY;
-
   let payload: Record<string, unknown>;
   try { payload = await request.json() as Record<string, unknown>; } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const transaction = payload?.obj as Record<string, unknown> | undefined;
+  const transaction = payload?.obj as PaymobTransaction | undefined;
   if (!transaction) {
     return NextResponse.json({ error: 'Missing transaction object' }, { status: 400 });
   }
 
-  // Verify authenticity: prefer HMAC; fall back to server-to-server verification when HMAC is unset
-  if (hmacSecret) {
-    if (!verifyHmac(transaction, hmacSecret)) {
+  // Authenticity: with PAYMOB_HMAC the signed body is trusted; otherwise Paymob's own copy is fetched
+  // (needs PAYMOB_API_KEY). Paymob sends the signature as ?hmac= on the callback URL.
+  const receivedHmac = new URL(request.url).searchParams.get('hmac') ?? payload.hmac ?? transaction.hmac;
+  let trusted: PaymobTransaction | null;
+  if (process.env.PAYMOB_HMAC) {
+    if (!verifyPaymobHmac(transaction, receivedHmac)) {
       console.warn('[Paymob Webhook] HMAC FAILED — rejecting');
       return NextResponse.json({ error: 'Invalid HMAC' }, { status: 401 });
     }
+    trusted = transaction;
   } else {
-    const verified = await verifyTransactionWithPaymob(transaction.id, transaction.amount_cents, paymobSecretKey);
-    if (!verified) {
-      console.warn('[Paymob Webhook] Server-side verification FAILED — rejecting');
+    trusted = await fetchPaymobTransaction(transaction.id);
+    if (!trusted) {
+      console.error('[Paymob Webhook] Cannot verify: set PAYMOB_HMAC (or PAYMOB_API_KEY) in Vercel');
       return NextResponse.json({ error: 'Unverified transaction' }, { status: 401 });
     }
   }
 
-  if (!transaction.success || transaction.pending) {
+  if (!isPaid(trusted)) {
     return NextResponse.json({ received: true, fulfilled: false });
   }
 
-  const extras = transaction.extra as Record<string, unknown> | undefined || {};
+  // Extras are unsigned, so they only route the request; amounts and owners come from server-side rows.
+  const extras = { ...extrasOf(transaction), ...extrasOf(trusted) };
   const user_id = extras.user_id as string | undefined;
   const product_id = extras.product_id as string | undefined;
 
-  // Unit purchases: matched to the server-side payment intent (amount + owner), using Paymob's own copy.
+  // Unit purchases: matched to the server-side payment intent (amount + owner).
   if (extras.kind === 'units' || extras.reference) {
-    const result = await fulfillUnitPurchase(await fetchPaymobTransaction(transaction.id));
-    return NextResponse.json({ received: true, units: result });
+    const result = await fulfillUnitPurchase(trusted);
+    // 500 on a transient failure so Paymob retries the notification.
+    return NextResponse.json({ received: true, units: result }, { status: result === 'error' ? 500 : 200 });
   }
 
   if (!user_id) {
@@ -109,13 +71,13 @@ export async function POST(request: Request) {
 
     // Idempotent: the success page may have fulfilled this transaction already.
     const { data: seen } = await supabaseAdmin
-      .from('transactions').select('id').eq('provider_transaction_id', String(transaction.id)).limit(1);
+      .from('transactions').select('id').eq('provider_transaction_id', String(trusted.id)).limit(1);
     if (seen?.length) return NextResponse.json({ received: true, already: true });
 
     // The paid amount must match the product's price (meeting product: at least the floor).
     if (product_id) {
       const { data: priced } = await supabaseAdmin.from('products').select('price').eq('id', product_id).maybeSingle();
-      const paid = Number(transaction.amount_cents);
+      const paid = Number(trusted.amount_cents);
       const ok = product_id === MEETING_PRODUCT_ID
         ? paid >= CONTRIBUTION_FLOOR * 100
         : !!priced && paid === Math.round(Number(priced.price) * 100);
@@ -147,11 +109,11 @@ export async function POST(request: Request) {
 
     await supabaseAdmin.from('transactions').insert({
       user_id,
-      amount: Number(transaction.amount_cents) / 100,
-      currency: transaction.currency || 'SAR',
+      amount: Number(trusted.amount_cents) / 100,
+      currency: trusted.currency || 'SAR',
       status: 'completed',
       provider: 'paymob',
-      provider_transaction_id: String(transaction.id),
+      provider_transaction_id: String(trusted.id),
       product_id: product_id || null,
     });
 
@@ -172,7 +134,7 @@ export async function POST(request: Request) {
       .update({ subscription_tier: subscriptionTier, updated_at: now.toISOString() })
       .eq('id', user_id);
 
-    const paidAmount = Number(transaction.amount_cents) / 100;
+    const paidAmount = Number(trusted.amount_cents) / 100;
 
     // Meeting product: write contribution tier + amount
     let tier: ReturnType<typeof getTier> = null;
@@ -213,7 +175,7 @@ export async function POST(request: Request) {
             <tr><td><b>البريد:</b></td><td>${userEmail}</td></tr>
             <tr><td><b>المبلغ:</b></td><td style="color:#c9a84c;font-size:1.5rem;font-weight:bold">${paidAmount} ريال</td></tr>
             ${tier ? `<tr><td><b>الفئة:</b></td><td>${tier.ar} (${tier.en})</td></tr>` : ''}
-            <tr><td><b>رقم العملية:</b></td><td>${transaction.id}</td></tr>
+            <tr><td><b>رقم العملية:</b></td><td>${trusted.id}</td></tr>
           </table>
         </div>`,
       }).catch(() => {}); // fire-and-forget

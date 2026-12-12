@@ -28,16 +28,24 @@ export default function UnitRegisterCard({ owned, full, signedIn, preselect }: P
     const toggle = (id: number) =>
         setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
 
-    const pay = async (applePay: boolean) => {
+    const pay = async (applePay: boolean, confirmOverlap = false) => {
         setBusy(true);
         setError('');
         try {
             const res = await fetch('/api/paymob/intention', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ kind: 'units', units: picked, applePay }),
+                body: JSON.stringify({ kind: 'units', units: picked, applePay, confirmOverlap }),
             });
             const data = await res.json();
+            if (res.status === 409 && data.error === 'pending_overlap') {
+                const again = window.confirm(
+                    'بدأت دفعاً لهذه الوحدة قبل دقائق. إن أكملته في نافذة أخرى فلا تدفع مرة ثانية.\n\nهل أغلقت تلك النافذة دون دفع وتريد المتابعة؟',
+                );
+                if (again) return pay(applePay, true);
+                setBusy(false);
+                return;
+            }
             if (!res.ok || !data.client_secret) throw new Error(data.error || 'تعذّر بدء الدفع');
             const publicKey = process.env.NEXT_PUBLIC_PAYMOB_PUBLIC_KEY;
             window.location.href = `https://ksa.paymob.com/unifiedcheckout/?publicKey=${publicKey}&clientSecret=${data.client_secret}`;

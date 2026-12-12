@@ -7,7 +7,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceClient } from '@/lib/supabase/service';
 import { CONTRIBUTION_FLOOR } from '@/lib/contributionTiers';
-import { extrasOf, fetchPaymobTransaction, fulfillUnitPurchase, isPaid } from '@/lib/payments/paymob';
+import { extrasOf, fetchPaymobTransaction, fulfillUnitPurchase, isPaid, transactionFromRedirect, verifyPaymobHmac, type PaymobTransaction } from '@/lib/payments/paymob';
 
 const MEETING_PRODUCT_ID = 'f0848f83-ad00-4528-9936-b2a19f5e3ba2';
 
@@ -20,16 +20,32 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const tx = await fetchPaymobTransaction(body?.transactionId);
+    const query = (body?.query && typeof body.query === 'object' ? body.query : {}) as Record<string, unknown>;
+
+    // Authenticity: the redirect query is signed by Paymob (PAYMOB_HMAC); otherwise look the
+    // transaction up server-to-server (PAYMOB_API_KEY). Never trust unsigned values from the browser.
+    let tx: PaymobTransaction | null = null;
+    let fromRedirect = false;
+    if (process.env.PAYMOB_HMAC && query.hmac) {
+      const signed = transactionFromRedirect(query);
+      if (verifyPaymobHmac(signed, query.hmac)) { tx = signed; fromRedirect = true; }
+    }
+    if (!tx) tx = await fetchPaymobTransaction(body?.transactionId ?? query.id);
     if (!isPaid(tx)) {
       return NextResponse.json({ error: 'Payment not confirmed by provider' }, { status: 402 });
     }
 
     const extras = extrasOf(tx);
-    if (extras.kind === 'units' || extras.reference) {
-      const result = await fulfillUnitPurchase(tx, user.id);
+    if (fromRedirect || extras.kind === 'units' || extras.reference) {
+      // The signed redirect carries no extras: a unit purchase is recognised by its order id.
+      const result = await fulfillUnitPurchase(tx, user.id, { quietIfNoIntent: fromRedirect });
       if (result === 'fulfilled' || result === 'already') return NextResponse.json({ success: true, kind: 'units' });
-      return NextResponse.json({ error: 'Payment could not be matched' }, { status: 409 });
+      if (result === 'error') return NextResponse.json({ error: 'تعذّر فتح الوحدات، أعد تحميل الصفحة' }, { status: 500 });
+      if (!(fromRedirect && result === 'not_units')) {
+        return NextResponse.json({ error: 'Payment could not be matched' }, { status: 409 });
+      }
+      // A signed non-unit payment: it has no user/product, so the webhook completes it.
+      return NextResponse.json({ success: true, pending: true }, { status: 202 });
     }
 
     if (extras.user_id !== user.id) {

@@ -44,6 +44,16 @@ export async function POST(request: Request) {
       if (!units.length) {
         return NextResponse.json({ error: 'أنت مسجّل في هذه الوحدات مسبقاً' }, { status: 409 });
       }
+      // An open checkout for the same unit from the last 30 minutes may still be paid: warn before a second charge.
+      if (!body.confirmOverlap) {
+        const since = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+        const { data: open } = await db.from('payment_intents').select('units')
+          .eq('profile_id', user.id).eq('status', 'pending').gte('created_at', since);
+        const overlap = units.filter((u) => (open ?? []).some((o) => (o.units as number[]).map(Number).includes(u)));
+        if (overlap.length) {
+          return NextResponse.json({ error: 'pending_overlap', units: overlap }, { status: 409 });
+        }
+      }
       const quote = quoteUnits(units);
       amountInHalalas = quote.totalHalalas;
       itemName = quote.capped ? 'Marfa — full path' : `Marfa — ${units.length} unit(s)`;
